@@ -1,7 +1,8 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes.get import router as get_router
 from app.api.routes.post import router as post_router
-# from app.functions.exceptions import add_exception_handlers
+from app.api.routes.put import router as put_router
 
 app = FastAPI(
     title="Evergreen API",
@@ -9,9 +10,16 @@ app = FastAPI(
     description="A modular FastAPI backend template"
 )
 
-# Include Routers
+# CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # TODO: gotta change this afterwards
+    allow_credentials=True,
+    allow_methods=["*"], 
+    allow_headers=["*"], 
+)
+
+# routers
 app.include_router(get_router)
 app.include_router(post_router)
-
-# Add global exception handlers
-# add_exception_handlers(app)
+app.include_router(put_router)
