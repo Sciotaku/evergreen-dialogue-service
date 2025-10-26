@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 
-from app.api import router as api_router
+from app.api.v1 import router as api_router
 from app.functions.handlers import logger_exception_handler
 
 from dotenv import load_dotenv
