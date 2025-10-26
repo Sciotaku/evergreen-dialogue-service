@@ -1,6 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import router as api_router
+from app.functions.handlers import logger_exception_handler
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = FastAPI(
     title="Evergreen Python API",
@@ -19,6 +23,8 @@ app.add_middleware(
 
 # routers
 app.include_router(api_router, prefix="/api")
+
+app.exception_handler(HTTPException)(logger_exception_handler)
 
 
 # Basic root endpoint
