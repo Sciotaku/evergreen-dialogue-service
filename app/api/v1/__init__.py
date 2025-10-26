@@ -1,22 +1,15 @@
-from fastapi import APIRouter, HTTPException, Security, Depends
+from fastapi import APIRouter
+from app.api.v1.routes.get import router as get_router
 from app.api.v1.routes.post import router as post_router
-from fastapi.security import api_key
-import os
-
-api_key_header = api_key.APIKeyHeader(name="X-API-KEY")
-
-async def validate_api_key(key: str = Security(api_key_header)):
-    if key != os.getenv("API_KEY"):
-        raise HTTPException(
-            status_code=401, detail="Unauthorized"
-        )
-    return None
+from app.api.v1.routes.put import router as put_router
 
 
-router = APIRouter(prefix="/api", dependencies=[Depends(validate_api_key)])
+router = APIRouter(prefix="/api")
 
 @router.get("/")
 async def welcome():
-    return {"message": "Welcome to the API. Currently at v1 router endpoint."}
+    return {"message": "Welcome to the API!"}
 
+router.include_router(get_router)
 router.include_router(post_router)
+router.include_router(put_router)
