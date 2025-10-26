@@ -3,38 +3,9 @@ from pydantic import BaseModel
 from typing import Optional, Dict, Any
 from datetime import datetime
 
+from app.classes.dataclasses import DeviceData, LocationData, AccelerometerData, GyroscopeData
+
 router = APIRouter(prefix="/put", tags=["Put"])
-
-
-class LocationData(BaseModel):
-    latitude: float
-    longitude: float
-    altitude: Optional[float] = None
-    accuracy: Optional[float] = None
-    heading: Optional[float] = None
-    speed: Optional[float] = None
-    timestamp: str
-
-
-class AccelerometerData(BaseModel):
-    x: float
-    y: float
-    z: float
-    timestamp: str
-
-
-class GyroscopeData(BaseModel):
-    x: float
-    y: float
-    z: float
-    timestamp: str
-
-
-class DeviceData(BaseModel):
-    userId: str
-    location: Optional[LocationData] = None
-    accelerometer: Optional[AccelerometerData] = None
-    gyroscope: Optional[GyroscopeData] = None
 
 
 @router.put("/update-user-data")

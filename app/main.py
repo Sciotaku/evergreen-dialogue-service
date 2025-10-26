@@ -1,11 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.routes.get import router as get_router
-from app.api.routes.post import router as post_router
-from app.api.routes.put import router as put_router
+from app.api.router import router as api_router
 
 app = FastAPI(
-    title="Evergreen API",
+    title="Evergreen Python API",
     version="1.0.0",
     description="A modular FastAPI backend template"
 )
@@ -20,6 +18,10 @@ app.add_middleware(
 )
 
 # routers
-app.include_router(get_router)
-app.include_router(post_router)
-app.include_router(put_router)
+app.include_router(api_router, prefix="/api")
+
+
+# Basic root endpoint
+@app.get("/")
+async def root():
+    return {"message": "Welcome to the API. Currently at root endpoint."}
