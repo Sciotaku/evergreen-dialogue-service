@@ -1,4 +1,9 @@
-from fastapi import APIRouter, Depends
+# app/api/v1/routes/get.py
+
+from fastapi import APIRouter, Query
+import asyncio
+from ....services.sensor_service import handle_data_request
+from ....classes.sensors import SupportedSensor
 
 router = APIRouter(prefix="/get", tags=["Get"])
 
@@ -9,50 +14,13 @@ def health_check():
 
 # GET data
 @router.get("/data")
-def get_data():
-    return {"message": "Data retrieval endpoint"}
+async def get_data(
+    sensor: SupportedSensor = Query(..., description="Sensor name"),
+    start_time: str = Query(..., description="Start time"),
+    end_time: str = Query(..., description="End time"),
+    user_id: str = Query(..., description="User ID"),
+    raw: bool = Query(False, description="Return raw data if true")
+):
+    data = await handle_data_request(sensor, start_time, end_time, user_id, raw)
+    return {"message": f"Data retrieved for sensor {sensor} from {start_time} to {end_time} for user {user_id}", "data": data}
 
-# GET data/accelometer
-@router.get("/data/accelerometer")
-def get_accelerometer_data():
-    return {"message": "Accelerometer data retrieval endpoint"}
-
-# GET data/gps
-@router.get("/data/gps")
-def get_gps_data():
-    return {"message": "GPS data retrieval endpoint"}
-
-# GET data/gyroscope
-@router.get("/data/gyroscope")
-def get_gyroscope_data():
-    return {"message": "Gyroscope data retrieval endpoint"}
-
-# GET data/battery
-@router.get("/data/battery")
-def get_battery_data():
-    return {"message": "Battery data retrieval endpoint"}
-
-# GET data/light-sensor
-@router.get("/data/light-sensor")
-def get_light_sensor_data():
-    return {"message": "Light sensor data retrieval endpoint"}
-
-# GET data/screen-time
-@router.get("/data/screen-time")
-def get_screen_time_data():
-    return {"message": "Screen time data retrieval endpoint"}
-
-# GET data/sms
-@router.get("/data/sms")
-def get_sms_data():
-    return {"message": "SMS data retrieval endpoint"}
-
-# GET data/calls
-@router.get("/data/calls")
-def get_calls_data():
-    return {"message": "Calls data retrieval endpoint"}
-
-# GET data/healthkit
-@router.get("/data/healthkit")
-def get_healthkit_data():
-    return {"message": "HealthKit data retrieval endpoint"}
