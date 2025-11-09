@@ -10,12 +10,6 @@ router = APIRouter(prefix="/put", tags=["Put"])
 
 @router.put("/update-user-data")
 async def update_user_data(data: DeviceData):
-    """
-    Receive and process user sensor data from the mobile app.
-    
-    This endpoint receives location, accelerometer, and gyroscope data
-    and can trigger interventions based on the data patterns.
-    """
     try:
         # logs
         print(f"Received data for user: {data.userId}")
