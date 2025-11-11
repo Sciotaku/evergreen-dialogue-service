@@ -54,41 +54,41 @@ async def handle_data_request(sensor: SupportedSensor, start_time: str, end_time
 
 async def _get_accelerometer_data(user_id: str, start_time: str, end_time: str, raw: bool):
     # Placeholder for accelerometer data retrieval logic
-    print(f"Retrieving {"raw " if raw else ''}accelerometer data for user_id: {user_id}, from {start_time} to {end_time}")
+    print(f"Retrieving {'raw ' if raw else ''}accelerometer data for user_id: {user_id}, from {start_time} to {end_time}")
     pass
 
 async def _get_gyroscope_data(user_id: str, start_time: str, end_time: str, raw: bool):
     # Placeholder for gyroscope data retrieval logic
-    print(f"Retrieving {"raw " if raw else ''}gyroscope data for user_id: {user_id}, from {start_time} to {end_time}")
+    print(f"Retrieving {'raw ' if raw else ''}gyroscope data for user_id: {user_id}, from {start_time} to {end_time}")
     pass    
 
 async def _get_gps_data(user_id: str, start_time: str, end_time: str, raw: bool):
     # Placeholder for GPS data retrieval logic
-    print(f"Retrieving {"raw " if raw else ''}GPS data for user_id: {user_id}, from {start_time} to {end_time}")
+    print(f"Retrieving {'raw ' if raw else ''}GPS data for user_id: {user_id}, from {start_time} to {end_time}")
     pass    
 
 async def _get_battery_data(user_id: str, start_time: str, end_time: str, raw: bool):
     # Placeholder for battery data retrieval logic
-    print(f"Retrieving {"raw " if raw else ''}battery data for user_id: {user_id}, from {start_time} to {end_time}")
+    print(f"Retrieving {'raw ' if raw else ''}battery data for user_id: {user_id}, from {start_time} to {end_time}")
 
     pass
 
 async def _get_light_sensor_data(user_id: str, start_time: str, end_time: str, raw: bool):
     # Placeholder for light sensor data retrieval logic
-    print(f"Retrieving {"raw " if raw else ''}light sensor data for user_id: {user_id}, from {start_time} to {end_time}")
+    print(f"Retrieving {'raw ' if raw else ''}light sensor data for user_id: {user_id}, from {start_time} to {end_time}")
     pass
 
 async def _get_screen_time_data(user_id: str, start_time: str, end_time: str, raw: bool): 
     # Placeholder for screen time data retrieval logic
-    print(f"Retrieving {"raw " if raw else ''}screen time data for user_id: {user_id}, from {start_time} to {end_time}")
+    print(f"Retrieving {'raw ' if raw else ''}screen time data for user_id: {user_id}, from {start_time} to {end_time}")
     pass
 
 async def _get_sms_data(user_id: str, start_time: str, end_time: str, raw: bool):
     # Placeholder for SMS data retrieval logic
-    print(f"Retrieving {"raw " if raw else ''}SMS data for user_id: {user_id}, from {start_time} to {end_time}")
+    print(f"Retrieving {'raw ' if raw else ''}SMS data for user_id: {user_id}, from {start_time} to {end_time}")
     pass
 
 async def _get_calls_data(user_id: str, start_time: str, end_time: str, raw: bool):
     # Placeholder for calls data retrieval logic
-    print(f"Retrieving {"raw " if raw else ''}calls data for user_id: {user_id}, from {start_time} to {end_time}")
+    print(f"Retrieving {'raw ' if raw else ''}calls data for user_id: {user_id}, from {start_time} to {end_time}")
     pass
