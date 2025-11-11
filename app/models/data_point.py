@@ -8,4 +8,4 @@ class BaseDataPoint(Base):
     user = Column(String, nullable=False)
     timestamp = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text('now()'))
     varName = Column(String, nullable=False)
-    varValue = Column(Float, nullable=False)
+    varValue = Column(String, nullable=False)  

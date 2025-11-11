@@ -44,20 +44,20 @@ async def update_user_data(data: DeviceData, db: Session = Depends(get_db)):
         if data.location:
             timestamp = datetime.fromisoformat(data.location.timestamp)
             print(f"Location: ({data.location.latitude}, {data.location.longitude})")
-            datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="latitude", varValue=data.location.latitude))
-            datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="longitude", varValue=data.location.longitude))
+            datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="latitude", varValue=str(data.location.latitude)))
+            datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="longitude", varValue=str(data.location.longitude)))
             if data.location.altitude is not None:
                 print(f"Location altitude: {data.location.altitude}")
-                datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="altitude", varValue=data.location.altitude))
+                datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="altitude", varValue=str(data.location.altitude)))
             if data.location.accuracy is not None:
                 print(f"Location accuracy: {data.location.accuracy}")
-                datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="accuracy", varValue=data.location.accuracy))
+                datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="accuracy", varValue=str(data.location.accuracy)))
             if data.location.heading is not None:
                 print(f"Location heading: {data.location.heading}")
-                datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="heading", varValue=data.location.heading))
+                datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="heading", varValue=str(data.location.heading)))
             if data.location.speed is not None:
                 print(f"Location speed: {data.location.speed}")
-                datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="speed", varValue=data.location.speed))
+                datapoints.append(DataPointCreate(user=user, timestamp=timestamp, varName="speed", varValue=str(data.location.speed)))
 
         # Flatten accelerometer
         if data.accelerometer:
