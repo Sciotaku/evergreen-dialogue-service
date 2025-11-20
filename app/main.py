@@ -4,6 +4,10 @@ from app.api.router import router as api_router
 from app.functions.handlers import logger_exception_handler
 from dotenv import load_dotenv
 
+from fastapi import FastAPI
+from app.functions.database import engine
+from app.models import sensor_models
+
 load_dotenv()
 
 app = FastAPI(
@@ -26,6 +30,8 @@ app.include_router(api_router, prefix="/api")
 
 app.exception_handler(HTTPException)(logger_exception_handler)
 
+# create tables
+sensor_models.BaseDataPoint.metadata.create_all(bind=engine)
 
 # Basic root endpoint
 @app.get("/")
