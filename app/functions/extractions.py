@@ -8,6 +8,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 from psycopg import sql
 from datetime import datetime
+from app.core.settings import settings
 
 
 TABLE_MAP = {
@@ -24,7 +25,7 @@ TABLE_MAP = {
 
 
 APOOL = AsyncConnectionPool(
-    "sqlite:///:memory:",
+    conninfo=settings.DATABASE_URL,
     kwargs={"row_factory": dict_row},
 )
 
