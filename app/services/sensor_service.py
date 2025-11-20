@@ -1,6 +1,7 @@
 # app/services/data_service.py
 
 from ..classes.sensors import SupportedSensor
+from ..functions.extractions import extract
 from datetime import datetime, timezone
 from fastapi import HTTPException
 import pandas as pd
