@@ -110,3 +110,48 @@ async def send_test_notification(device_token: str):
             status_code=500,
             detail=f"Failed to send test notification: {str(e)}"
         )
+
+
+@router.post("/send-chat-notification")
+async def send_chat_notification(device_token: str, dialogue_id: str = "sample-dialogue"):
+    """
+    Send a chat-specific FCM notification that will open a dialogue.
+    
+    - **device_token**: The FCM device token to send the notification to  
+    - **dialogue_id**: The dialogue ID to open (defaults to 'sample-dialogue')
+    """
+    try:
+        fcm_response = send_fcm_v1(
+            token=device_token,
+            title="New Chat Available!",
+            body=f"A new dialogue is ready for you. Tap to start chatting!",
+            data={
+                "action": "open_chat",
+                "dialogue_id": dialogue_id,
+                "type": "chat_notification",
+                "timestamp": str(int(time.time()))
+            }
+        )
+        
+        if "error" in fcm_response:
+            logger.error(f"FCM chat notification error: {fcm_response['error']}")
+            raise HTTPException(
+                status_code=400,
+                detail=f"FCM error: {fcm_response['error'].get('message', 'Unknown error')}"
+            )
+        
+        logger.info(f"Successfully sent chat notification for dialogue: {dialogue_id}")
+        
+        return {
+            "success": True,
+            "message": f"Chat notification sent successfully for dialogue: {dialogue_id}",
+            "fcm_response": fcm_response,
+            "dialogue_id": dialogue_id
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to send chat FCM notification: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to send chat notification: {str(e)}"
+        )
