@@ -3,9 +3,15 @@
 
 from pydantic import BaseModel
 from typing import Optional
+from datetime import datetime
 
 
-class LocationData(BaseModel):
+class DeviceData(BaseModel):
+    """Data class for device information"""
+    user_id: str
+    timestamp: str
+
+class LocationData(DeviceData):
     """Data class for location information"""
     latitude: float
     longitude: float
@@ -13,28 +19,16 @@ class LocationData(BaseModel):
     accuracy: Optional[float] = None
     heading: Optional[float] = None
     speed: Optional[float] = None
-    timestamp: str
 
 
-class AccelerometerData(BaseModel):
+class AccelerometerData(DeviceData):
     """Data class for accelerometer information"""
     x: float
     y: float
     z: float
-    timestamp: str
 
-
-class GyroscopeData(BaseModel):
+class GyroscopeData(DeviceData):
     """Data class for gyroscope information"""
     x: float
     y: float
     z: float
-    timestamp: str
-
-
-class DeviceData(BaseModel):
-    """Data class for device information"""
-    userId: str
-    location: Optional[LocationData] = None
-    accelerometer: Optional[AccelerometerData] = None
-    gyroscope: Optional[GyroscopeData] = None

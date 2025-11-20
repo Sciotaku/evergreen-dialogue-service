@@ -13,7 +13,7 @@ class UserData(BaseModel):
     email: str
 
 
-@router.post("")
+@router.post("/")
 def create_user_data(data: UserData):
     # Simulate saving user data
     return {"message": "User data created", "data": data}
