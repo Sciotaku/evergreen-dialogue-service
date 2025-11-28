@@ -1,7 +1,7 @@
 # app/classes/dataclasses.py
 # Centralized data classes file 
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import datetime
 
@@ -32,3 +32,21 @@ class GyroscopeData(DeviceData):
     x: float
     y: float
     z: float
+
+
+class IntegrationTokens(BaseModel):
+    """Data class for integration tokens (Canvas, Google Calendar)"""
+    canvas_access_token: str | None = Field(default=None, alias="canvasAccessToken")
+    canvas_instance_url: str | None = Field(default=None, alias="canvasInstanceUrl")
+    google_calendar_access_token: str | None = Field(
+        default=None,
+        alias="googleCalendarAccessToken",
+    )
+
+    class Config:
+        populate_by_name = True
+
+
+class DevicePayload(DeviceData):
+    """Device data payload with optional integration tokens"""
+    integrations: IntegrationTokens | None = None

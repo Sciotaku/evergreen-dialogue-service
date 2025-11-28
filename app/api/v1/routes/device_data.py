@@ -1,31 +1,71 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from typing import List
 from datetime import datetime
-
-#from app.classes.dataclasses import DeviceData, LocationData, AccelerometerData, GyroscopeData
-from app.classes.schema import DataPointCreate, DataPointResponse
-from app.classes.dataclasses import DeviceData
-from app.functions.database import get_db
-from app.models import sensor_models
-
 from sqlalchemy.orm import Session
 
-router = APIRouter(prefix="/put", tags=["Put"])
+from ....services.sensor_service import handle_data_request
+from ....classes.sensors import SupportedSensor
+from ....classes.schema import DataPointCreate
+from ....classes.dataclasses import DeviceData, DevicePayload
+from ....functions.database import get_db
+from ....core.settings import TOKEN_STORE, USER_CONTEXT_SERVICE
+from ....services.token_store import CanvasCredentials, GoogleCalendarCredentials
 
-TABLE_MAP = {
-    "accelerometer": sensor_models.AccelerometerData,
-    "gps": sensor_models.GPSData,
-    "gyroscope": sensor_models.GyroscopeData,
-    "battery": sensor_models.BatteryData,
-    "light-sensor": sensor_models.LightSensorData,
-    "screen-time": sensor_models.ScreenTimeData,
-    "sms": sensor_models.SMSData,
-    "calls": sensor_models.CallsData,
-    "healthkit": sensor_models.HealthKitData,
-}
+from app.models.sensor_models import TABLE_MAP
+from app.models import sensor_models
+
+# === Router Definition: This file handles GET, POST and PUT requests, all to the same prefix === #
+router = APIRouter(prefix="/device-data", tags=["Get", "Post", "Put"])
 
 
-@router.put("/update-user-data", response_model=dict)
+# === Endpoint definitions === #
+# === GET === #
+@router.get("", response_model=dict)
+async def get_data(
+    sensor: SupportedSensor = Query(..., description="Sensor name"),
+    start_time: str = Query(..., description="Start time"),
+    end_time: str = Query(..., description="End time"),
+    user_id: str = Query(..., description="User ID"),
+    raw: bool = Query(False, description="Return raw data if true")
+):
+    data = await handle_data_request(sensor, start_time, end_time, user_id, raw)
+    return {"message": f"Data retrieved for sensor {sensor} from {start_time} to {end_time} for user {user_id}", "data": data}
+
+
+# === POST === #
+@router.post("")
+async def ingest_device_data(payload: DevicePayload):
+    if not payload.userId:
+        raise HTTPException(status_code=400, detail="userId is required")
+
+    if payload.integrations:
+        if payload.integrations.canvas_access_token:
+            await TOKEN_STORE.set_canvas_credentials(
+                payload.userId,
+                CanvasCredentials(
+                    access_token=payload.integrations.canvas_access_token,
+                    instance_url=payload.integrations.canvas_instance_url,
+                ),
+            )
+        if payload.integrations.google_calendar_access_token:
+            await TOKEN_STORE.set_google_calendar_credentials(
+                payload.userId,
+                GoogleCalendarCredentials(
+                    access_token=payload.integrations.google_calendar_access_token,
+                ),
+            )
+
+    context = await USER_CONTEXT_SERVICE.get_user_context(payload.userId)
+
+    return {
+        "message": "User data processed",
+        "userId": payload.userId,
+        "context": context,
+    }
+
+
+# === PUT === #
+@router.put("", response_model=dict)
 async def update_user_data(data: DeviceData, db: Session = Depends(get_db)):
     """
     Receive and process user sensor data from the mobile app.
@@ -90,5 +130,5 @@ async def update_user_data(data: DeviceData, db: Session = Depends(get_db)):
 
     except Exception as e:
         db.rollback()
-        print(f"❌ Error processing user data: {str(e)}")
+        print(f"Error processing user data: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error processing data: {str(e)}")

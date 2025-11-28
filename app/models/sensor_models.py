@@ -26,3 +26,17 @@ class CallsData(BaseDataPoint):
 
 class HealthKitData(BaseDataPoint):
     __tablename__ = "healthkit_data"
+
+
+# Mapping of sensor names to their corresponding model classes
+TABLE_MAP = {
+    "accelerometer": AccelerometerData,
+    "gps": GPSData,
+    "gyroscope": GyroscopeData,
+    "battery": BatteryData,
+    "light-sensor": LightSensorData,
+    "screen-time": ScreenTimeData,
+    "sms": SMSData,
+    "calls": CallsData,
+    "healthkit": HealthKitData,
+}
