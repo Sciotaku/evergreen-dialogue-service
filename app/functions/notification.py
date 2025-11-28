@@ -25,7 +25,7 @@ def _get_access_token():
     return credentials.token
 
 
-def send_fcm_v1(token, title, body, data=None):
+def send_fcm(token, title, body, data=None):
     url = f"https://fcm.googleapis.com/v1/projects/{PROJECT_ID}/messages:send"
     access_token = _get_access_token()
 

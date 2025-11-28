@@ -35,4 +35,4 @@ uvicorn==0.30.6
 sqlalchemy==2.0.44
 google-auth==2.23.4
 google-auth-oauthlib==1.0.0
-requests==2.31.
+requests==2.31
