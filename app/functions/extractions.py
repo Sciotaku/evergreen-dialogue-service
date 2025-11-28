@@ -25,7 +25,7 @@ TABLE_MAP = {
 
 
 APOOL = AsyncConnectionPool(
-    conninfo=settings.DATABASE_URL,
+    conninfo=settings.database_url,
     kwargs={"row_factory": dict_row},
 )
 

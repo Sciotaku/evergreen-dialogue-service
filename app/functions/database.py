@@ -5,7 +5,7 @@ from app.core.settings import settings
 
 
 
-engine = create_engine(settings.DATABASE_URL)
+engine = create_engine(settings.database_url)
 
 sessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
