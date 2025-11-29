@@ -11,7 +11,6 @@ from ....functions.database import get_db
 from ....core.settings import TOKEN_STORE, USER_CONTEXT_SERVICE
 from ....services.token_store import CanvasCredentials, GoogleCalendarCredentials
 
-from app.models.sensor_models import TABLE_MAP
 from app.models import sensor_models
 
 # === Router Definition: This file handles GET, POST and PUT requests, all to the same prefix === #

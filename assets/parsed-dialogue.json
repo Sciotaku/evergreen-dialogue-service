@@ -1,0 +1,170 @@
+{
+  "pages": {
+    "KindnessLowMoodStart::low_mood_detected": {
+      "bot_message": "Hi [User], I noticed your recent logs show a low mood. Sometimes performing small acts of kindness can lift spirits. Want to explore that?",
+      "input_type": "chips",
+      "chips": [
+        {
+          "label": "Yes",
+          "next_page": "LowMoodDecision::user_response"
+        },
+        {
+          "label": "Let's explore",
+          "next_page": "LowMoodDecision::user_response"
+        },
+        {
+          "label": "No thanks",
+          "next_page": "LowMoodDecline::user_decline"
+        },
+        {
+          "label": "I'm not really interested in that right now",
+          "next_page": "LowMoodDecline::user_decline"
+        }
+      ]
+    },
+    "LowMoodDecision::user_response": {
+      "bot_message": "Wonderful! Would you like to focus on helping yourself, helping others, or a mix of both?",
+      "input_type": "chips",
+      "chips": [
+        {
+          "label": "I'd like to focus on helping myself",
+          "next_page": "FocusChoicePage::focus_response"
+        },
+        {
+          "label": "I'd rather focus on helping others",
+          "next_page": "FocusChoicePage::focus_response"
+        }
+      ]
+    },
+    "LowMoodDecline::user_decline": {
+      "bot_message": "Totally fine! Even small gestures you naturally do can improve mood. Come back anytime you want to explore structured acts.",
+      "input_type": "chips",
+      "chips": []
+    },
+    "FocusChoicePage::focus_response": {
+      "bot_message": "Awesome, helping yourself is always the first step towards self-improvement! Have you done a kind act for yourself recently or would you want some ideas?",
+      "input_type": "chips",
+      "chips": [
+        {
+          "label": "I have been kind to myself lately",
+          "next_page": "Personal_reflection_1::personal_reflection_1"
+        },
+        {
+          "label": "Could you recommend some ideas?",
+          "next_page": "Ideas::ideas"
+        }
+      ]
+    },
+    "Kindness_1::kindness_1": {
+      "bot_message": "An easy way to do something nice is to do a small act that might improve someone else's day. Just think of the person who swiped you into foco last, they often take the time to say \"Hi\" to you when you come in and make it possible for you to access the dining hall.",
+      "input_type": "chips",
+      "chips": [
+        {
+          "label": "That's true, I never really thought about it like that before.",
+          "next_page": "Kindness_2::kindness_2"
+        },
+        {
+          "label": "Well, what can I do to improve someone else's day?",
+          "next_page": "Kindness_2::kindness_2"
+        }
+      ]
+    },
+    "Kindness_2::kindness_2": {
+      "bot_message": "There are many more ways than you might think to casually and quickly improve someone else's day. Some ideas that come to mind are giving a quick compliment, offering to fill up your friend's water bottle when you go to fill up your own, or offering to get your friend a sweet treat from Novack. Can you recall an act of kindness you have done recently?",
+      "input_type": "chips",
+      "chips": [
+        {
+          "label": "Yes",
+          "next_page": "Kindness_3::kindness_3"
+        },
+        {
+          "label": "I recently did an act of kindness.",
+          "next_page": "Kindness_3::kindness_3"
+        },
+        {
+          "label": "I can't remember one.",
+          "next_page": "Kindness_3::kindness_3"
+        }
+      ]
+    },
+    "Kindness_3::kindness_3": {
+      "bot_message": "Awesome, reflecting on an act of kindness can help make it feel more real and make our impact seem more genuine. Shall we do a short reflection?",
+      "input_type": "chips",
+      "chips": [
+        {
+          "label": "Let's try a reflection!",
+          "next_page": "Reflection_1::reflection_1"
+        },
+        {
+          "label": "Maybe another day.",
+          "next_page": "LowMoodDecline::user_decline"
+        }
+      ]
+    },
+    "Reflection_1::reflection_1": {
+      "bot_message": "Let's start with the what, when, and who: what happened, where, and who did you help?",
+      "input_type": "free",
+      "chips": []
+    },
+    "Reflection_2::reflection_2": {
+      "bot_message": "What made you want to help this person?",
+      "input_type": "free",
+      "chips": []
+    },
+    "Reflection_3::reflection_3": {
+      "bot_message": "How did the person react? Did they smile, compliment you back, thank you?",
+      "input_type": "free",
+      "chips": []
+    },
+    "Reflection_4::reflection_4": {
+      "bot_message": "Finally, how did this act make you feel? Were you happy, fulfilled, embarrassed?",
+      "input_type": "free",
+      "chips": []
+    },
+    "Recap_1::recap_1": {
+      "bot_message": "Reflection helps you acknowledge your actions and hopefully create positive emotions that make you want to reach out and be kind again! Can you think about another kind act you can do soon?",
+      "input_type": "free",
+      "chips": []
+    },
+    "Looking_Forward::looking_forward": {
+      "bot_message": "That's awesome. It's great to have a plan as it makes it easier to spread kindness every day!",
+      "input_type": "chips",
+      "chips": [
+        {
+          "label": "Let's recap",
+          "next_page": "End::end"
+        }
+      ]
+    },
+    "Ideas::ideas": {
+      "bot_message": "There are many ways to be kind to yourself! You could take a night off and recharge by doing whatever you want: watching a show, playing a game, going on a walk... You could also do some self-care and check in with yourself: make use of a face mask or do your favorite workout session.",
+      "input_type": "chips",
+      "chips": [
+        {
+          "label": "Let's recap",
+          "next_page": "End::end"
+        }
+      ]
+    },
+    "Personal_reflection_1::personal_reflection_1": {
+      "bot_message": "How were you kind to yourself? What exactly did you do? Did you carve out time to workout, did you treat yourself to your favorite coffee shop?",
+      "input_type": "free",
+      "chips": []
+    },
+    "Personal_reflection_2::personal_reflection_2": {
+      "bot_message": "How did you feel afterward: relaxed, happy, energized?",
+      "input_type": "free",
+      "chips": []
+    },
+    "Personal_reflection_3::personal_reflection_3": {
+      "bot_message": "Is there another self-care or self-improvement activity you could do soon? Or would you want to add an activity to your daily routine: like reading before bed, or calling home more often?",
+      "input_type": "free",
+      "chips": []
+    },
+    "End::end": {
+      "bot_message": "Try to remember just one way you can keep spreading kindness every day!",
+      "input_type": "chips",
+      "chips": []
+    }
+  }
+}

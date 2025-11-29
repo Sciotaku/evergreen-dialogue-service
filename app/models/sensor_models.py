@@ -29,7 +29,7 @@ class HealthKitData(BaseDataPoint):
 
 
 # Mapping of sensor names to their corresponding model classes
-TABLE_MAP = {
+SENSOR_MAP = {
     "accelerometer": AccelerometerData,
     "gps": GPSData,
     "gyroscope": GyroscopeData,

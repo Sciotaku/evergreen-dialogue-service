@@ -9,19 +9,7 @@ from psycopg_pool import AsyncConnectionPool
 from psycopg import sql
 from datetime import datetime
 from app.core.settings import settings
-
-
-TABLE_MAP = {
-    "accelerometer": sensor_models.AccelerometerData,
-    "gps": sensor_models.GPSData,
-    "gyroscope": sensor_models.GyroscopeData,
-    "battery": sensor_models.BatteryData,
-    "light-sensor": sensor_models.LightSensorData,
-    "screen-time": sensor_models.ScreenTimeData,
-    "sms": sensor_models.SMSData,
-    "calls": sensor_models.CallsData,
-    "healthkit": sensor_models.HealthKitData,
-}
+from app.models.sensor_models import SENSOR_MAP
 
 
 APOOL = AsyncConnectionPool(
@@ -30,7 +18,7 @@ APOOL = AsyncConnectionPool(
 )
 
 async def extract(sensor: str, user: str, start: datetime, end: datetime) -> List["DataPointResponse"]:
-    table = TABLE_MAP[sensor]
+    table = SENSOR_MAP[sensor]
 
     query = sql.SQL("""
         SELECT *
@@ -53,7 +41,7 @@ async def extract(sensor: str, user: str, start: datetime, end: datetime) -> Lis
 
 
 def extract_1(sensor: str, user: str, start: datetime, end: datetime) -> List[DataPointResponse]:
-    model = TABLE_MAP[sensor] # ORM model for the specific sensor type
+    model = SENSOR_MAP[sensor] # ORM model for the specific sensor type
     with sessionLocal() as db:  # open a new database sesion
         
         rows = (
