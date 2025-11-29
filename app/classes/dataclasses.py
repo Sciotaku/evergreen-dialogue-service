@@ -50,22 +50,3 @@ class IntegrationTokens(BaseModel):
 class DevicePayload(DeviceData):
     """Device data payload with optional integration tokens"""
     integrations: IntegrationTokens | None = None
-
-
-# === Dialogue/Chat Models === #
-class DialogueChip(BaseModel):
-    """A single chip option in a dialogue"""
-    label: str
-    next_page: str
-
-
-class DialoguePage(BaseModel):
-    """A single page in a dialogue conversation"""
-    bot_message: str
-    input_type: str  # 'chips' or 'free'
-    chips: list[DialogueChip] = []
-
-
-class DialogueStructure(BaseModel):
-    """Complete dialogue structure"""
-    pages: dict[str, DialoguePage]

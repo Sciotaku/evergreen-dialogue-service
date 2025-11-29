@@ -13,9 +13,11 @@ class Settings(BaseSettings):
     postgres_db: Optional[str] = None
 
     database_url: str
+    openai_api_key: Optional[str] = None
 
     class Config:
         env_file = ".env"
+        extra = "allow"  # Allow extra fields from .env
 
 settings = Settings()
 

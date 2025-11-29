@@ -3,8 +3,13 @@ import json
 from openai import OpenAI
 from typing import Any
 
-# Initialize OpenAI client with API key from environment
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+def get_openai_client():
+    """Get or create OpenAI client with API key from environment"""
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise ValueError("OPENAI_API_KEY environment variable is not set")
+    return OpenAI(api_key=api_key)
 
 
 async def validate_and_clean_dialogue(raw_structure: dict) -> dict:
@@ -58,6 +63,7 @@ Raw structure to validate:
 Return ONLY the cleaned JSON structure, no explanations."""
 
     try:
+        client = get_openai_client()
         response = client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[

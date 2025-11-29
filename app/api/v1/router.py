@@ -1,15 +1,15 @@
 from fastapi import APIRouter
-from app.api.v1.routes.get import router as get_router
-from app.api.v1.routes.post import router as post_router
-from app.api.v1.routes.put import router as put_router
+from app.api.v1.routes.device_data import router as device_data_router
+from app.api.v1.routes.health import router as health_router
 from app.api.v1.routes.notifications import router as notifications_router
+from app.api.v1.routes.dialogues import router as dialogues_router
 
 router = APIRouter()
 
-router.include_router(get_router)
-router.include_router(post_router)
-router.include_router(put_router)
+router.include_router(device_data_router)
+router.include_router(health_router)
 router.include_router(notifications_router)
+router.include_router(dialogues_router)
 
 
 @router.get("/", tags=["Base"])
