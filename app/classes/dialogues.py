@@ -15,6 +15,7 @@ class DialoguePage(BaseModel):
     """A single page in a dialogue conversation"""
     bot_message: str
     input_type: str  # 'chips' or 'free'
+    next_page: str | None = None  # For free input pages - single next destination
     chips: list[DialogueChip] = []
 
 

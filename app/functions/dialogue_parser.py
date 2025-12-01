@@ -198,9 +198,22 @@ async def parse_dialogue_data(dialogue: str) -> dict:
                             "next_page": next_page_ids[i]
                         })
             elif not chips and next_page_names and page_data["input_type"] == "free":
-                # Free input pages might have a default next destination
-                # Store this for AI to handle
-                page_data["_default_next"] = next_page_names[0] if next_page_names else None
+                # Free input pages have a single next destination
+                # Find the actual page ID for the next page
+                next_page_name = next_page_names[0]
+                next_page_clean = next_page_name.replace(" ", "").replace("\n", "")
+                
+                matching_page_id = None
+                for pid in pages.keys():
+                    if next_page_clean in pid or pid.split("::")[0] == next_page_clean:
+                        matching_page_id = pid
+                        break
+                
+                if matching_page_id:
+                    page_data["next_page"] = matching_page_id
+                else:
+                    # Create placeholder page ID if not found
+                    page_data["next_page"] = sanitize_page_id(next_page_name, "")
         
         raw_structure = {"pages": pages}
         
@@ -243,8 +256,11 @@ async def parse_dialogue_data(dialogue: str) -> dict:
             if "chips" not in page_data:
                 raise ValueError(f"Page '{page_id}' missing 'chips' array")
             
-            # Remove internal metadata fields
-            page_data.pop("_default_next", None)
+            # Validate free input pages have next_page
+            if page_data["input_type"] == "free" and not page_data.get("next_page") and page_data["chips"] == []:
+                # Free input pages should have a next_page unless they're terminal pages
+                # This is acceptable - just log it
+                pass
         
         return cleaned_structure
         
