@@ -1,6 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, Query
 from typing import List, Optional
-from datetime import datetime
 from sqlalchemy.orm import Session
 
 from app.classes.dialogues import DialogueCreate, DialogueResponse
@@ -19,7 +18,7 @@ async def create_dialogue(dialogue: DialogueCreate, db: Session = Depends(get_db
     The CSV will be automatically parsed and validated before storage.
     
     Args:
-        dialogue: Dialogue metadata and raw CSV content
+        dialogue: Dialogue metadata and raw CSV content (stringified, newline characters separate lines)
         
     Returns:
         Created dialogue with parsed JSON

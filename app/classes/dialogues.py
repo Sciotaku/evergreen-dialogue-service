@@ -33,7 +33,7 @@ class DialogueCreate(BaseModel):
     team: str | None = None
     topic: str | None = None
     author_name: str | None = None
-    dialogue_sheet: str  # Raw CSV string
+    dialogue_sheet: str  # Parsed JSON
     tab_name: str | None = None
     date_added: str | None = None  # ISO date string
     meets_basic_requirements: str | None = None
@@ -80,3 +80,16 @@ class DialogueResponse(BaseModel):
     
     class Config:
         from_attributes = True
+
+
+# === Parse-Only Models (no database storage) === #
+class DialogueParseRequest(BaseModel):
+    """Model for parsing CSV without storing in database"""
+    csv_content: str  # Raw CSV data as a string
+
+
+class DialogueParseResponse(BaseModel):
+    """Model for parsed dialogue response (no storage)"""
+    success: bool
+    dialogue_json: dict | None = None
+    error: str | None = None

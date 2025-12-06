@@ -65,7 +65,7 @@ Return ONLY the cleaned JSON structure, no explanations."""
     try:
         client = get_openai_client()
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-5-mini",
             messages=[
                 {"role": "system", "content": "You are a precise JSON validator. Always return valid JSON only."},
                 {"role": "user", "content": prompt}
