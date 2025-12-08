@@ -1,0 +1,151 @@
+"""
+Firebase Authentication Middleware
+Verifies Firebase ID tokens and extracts user information
+"""
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthCredentials
+from typing import Optional
+import firebase_admin
+from firebase_admin import auth, credentials
+import os
+
+# Global flag to track initialization
+_firebase_initialized = False
+
+def initialize_firebase():
+    """Initialize Firebase Admin SDK (call once at startup)"""
+    global _firebase_initialized
+    
+    if _firebase_initialized:
+        return
+    
+    try:
+        # Try to use service account file if it exists
+        service_account_path = os.getenv(
+            'FIREBASE_SERVICE_ACCOUNT_PATH',
+            'service-account.json'
+        )
+        
+        if os.path.exists(service_account_path):
+            cred = credentials.Certificate(service_account_path)
+            firebase_admin.initialize_app(cred)
+            print(f"Firebase Admin initialized with service account: {service_account_path}")
+        else:
+            # Use default credentials (for Cloud Run, GCP environments)
+            firebase_admin.initialize_app()
+            print("Firebase Admin initialized with default credentials")
+        
+        _firebase_initialized = True
+        
+    except ValueError as e:
+        # Already initialized
+        if "already exists" in str(e):
+            _firebase_initialized = True
+            print("Firebase Admin already initialized")
+        else:
+            raise
+    except Exception as e:
+        print(f"Failed to initialize Firebase Admin: {e}")
+        raise
+
+
+# HTTP Bearer token security scheme
+security = HTTPBearer()
+
+
+async def verify_firebase_token(
+    credentials: HTTPAuthCredentials = Depends(security)
+) -> dict:
+    """
+    Verify Firebase ID token and return decoded token with user info.
+    
+    Args:
+        credentials: HTTP Bearer credentials from Authorization header
+        
+    Returns:
+        dict: Decoded token containing user information:
+            - uid: Firebase user ID
+            - email: User email
+            - name: User display name (if available)
+            - picture: User profile picture URL (if available)
+            
+    Raises:
+        HTTPException: 401 if token is invalid, expired, or missing
+    """
+    try:
+        # Verify the ID token
+        decoded_token = auth.verify_id_token(credentials.credentials)
+        return decoded_token
+        
+    except auth.ExpiredIdTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token has expired. Please sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except auth.InvalidIdTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except auth.RevokedIdTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token has been revoked. Please sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except Exception as e:
+        print(f"Token verification error: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication failed.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+async def get_current_user(token_data: dict = Depends(verify_firebase_token)) -> dict:
+    """
+    Extract current user information from verified token.
+    
+    Args:
+        token_data: Decoded Firebase token
+        
+    Returns:
+        dict: User information with standardized fields
+    """
+    return {
+        'firebase_uid': token_data.get('uid'),
+        'email': token_data.get('email'),
+        'name': token_data.get('name'),
+        'picture': token_data.get('picture'),
+    }
+
+
+async def get_optional_user(
+    credentials: Optional[HTTPAuthCredentials] = Depends(HTTPBearer(auto_error=False))
+) -> Optional[dict]:
+    """
+    Get user information if token is provided, otherwise return None.
+    Useful for endpoints that work for both authenticated and anonymous users.
+    
+    Args:
+        credentials: Optional HTTP Bearer credentials
+        
+    Returns:
+        dict or None: User information if authenticated, None otherwise
+    """
+    if credentials is None:
+        return None
+    
+    try:
+        decoded_token = auth.verify_id_token(credentials.credentials)
+        return {
+            'firebase_uid': decoded_token.get('uid'),
+            'email': decoded_token.get('email'),
+            'name': decoded_token.get('name'),
+            'picture': decoded_token.get('picture'),
+        }
+    except Exception:
+        return None
