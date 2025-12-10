@@ -9,6 +9,9 @@ def get_openai_client():
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         raise ValueError("OPENAI_API_KEY environment variable is not set")
+    api_url = os.getenv("API_BASE_URL")
+    if api_url:
+        return OpenAI(base_url=api_url, api_key=api_key) #using custom API base URL, like dartmouth'ss
     return OpenAI(api_key=api_key)
 
 
@@ -70,7 +73,6 @@ Return ONLY the cleaned JSON structure, no explanations."""
                 {"role": "system", "content": "You are a precise JSON validator. Always return valid JSON only."},
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.1,
             response_format={"type": "json_object"}
         )
         
