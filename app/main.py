@@ -11,6 +11,11 @@ from app.models import sensor_models
 
 load_dotenv()
 
+# Initialize Firebase Admin SDK
+print("Initializing Firebase Admin SDK...")
+initialize_firebase()
+print("Firebase Admin SDK initialized successfully!")
+
 app = FastAPI(
     title="Evergreen Python API",
     version="1.0.0",

@@ -29,11 +29,21 @@ async def register_or_login(
     """
     Register new user or login existing user after Firebase authentication.
     Call this immediately after successful Google Sign-In.
+    Only allows Dartmouth email addresses (@dartmouth.edu).
     """
     try:
+        email = current_user_data['email']
+        
+        # Enforce Dartmouth email domain
+        if not email.lower().endswith('@dartmouth.edu'):
+            raise HTTPException(
+                status_code=403,
+                detail="Access restricted to Dartmouth email addresses (@dartmouth.edu)"
+            )
+        
         user_data = UserCreate(
             firebase_uid=current_user_data['firebase_uid'],
-            email=current_user_data['email'],
+            email=email,
             name=current_user_data.get('name'),
             picture=current_user_data.get('picture')
         )
@@ -230,3 +240,32 @@ async def delete_user_by_id(
         raise HTTPException(status_code=404, detail="User not found")
     
     return None
+
+
+@router.get("/search/by-email", response_model=UserResponse, dependencies=[Depends(require_admin)])
+async def search_user_by_email(
+    email: str = Query(..., description="Email to search for"),
+    db: Session = Depends(get_db)
+):
+    """
+    Search for a user by email address (Admin only).
+    Useful for finding users to promote to admin or collaborator roles.
+    
+    Args:
+        email: Email address to search for
+        
+    Returns:
+        User profile if found
+        
+    Raises:
+        404: User with this email not found
+    """
+    user = UserService.get_user_by_email(db, email.lower())
+    
+    if not user:
+        raise HTTPException(
+            status_code=404, 
+            detail=f"No user found with email: {email}. User must sign in at least once before being promoted."
+        )
+    
+    return UserResponse.model_validate(user)
