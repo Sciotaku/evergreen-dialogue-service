@@ -4,7 +4,7 @@ Verifies Firebase ID tokens and extracts user information
 """
 
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthCredentials
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from typing import Optional
 import firebase_admin
 from firebase_admin import auth, credentials
@@ -55,7 +55,7 @@ security = HTTPBearer()
 
 
 async def verify_firebase_token(
-    credentials: HTTPAuthCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security)
 ) -> dict:
     """
     Verify Firebase ID token and return decoded token with user info.
@@ -124,7 +124,7 @@ async def get_current_user(token_data: dict = Depends(verify_firebase_token)) ->
 
 
 async def get_optional_user(
-    credentials: Optional[HTTPAuthCredentials] = Depends(HTTPBearer(auto_error=False))
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))
 ) -> Optional[dict]:
     """
     Get user information if token is provided, otherwise return None.
