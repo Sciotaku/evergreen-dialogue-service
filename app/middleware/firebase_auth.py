@@ -14,27 +14,55 @@ import os
 _firebase_initialized = False
 
 def initialize_firebase():
-    """Initialize Firebase Admin SDK (call once at startup)"""
+    """
+    Initialize Firebase Admin SDK (call once at startup).
+    
+    Supports two initialization methods:
+    1. Local: Uses service-account.json file
+    2. Production: Uses environment variables (FIREBASE_PRIVATE_KEY, etc.)
+    """
     global _firebase_initialized
     
     if _firebase_initialized:
         return
     
     try:
-        # Try to use service account file if it exists
-        service_account_path = os.getenv(
-            'FIREBASE_SERVICE_ACCOUNT_PATH',
-            'service-account.json'
-        )
+        # Check if we have environment variables for production
+        firebase_private_key = os.getenv('FIREBASE_PRIVATE_KEY')
+        firebase_client_email = os.getenv('FIREBASE_CLIENT_EMAIL')
+        firebase_project_id = os.getenv('GOOGLE_CLOUD_PROJECT')
         
-        if os.path.exists(service_account_path):
-            cred = credentials.Certificate(service_account_path)
+        if firebase_private_key and firebase_client_email and firebase_project_id:
+            # Production: Use environment variables
+            # Replace literal \n with actual newlines in the private key
+            private_key = firebase_private_key.replace('\\n', '\n')
+            
+            service_account_info = {
+                "type": "service_account",
+                "project_id": firebase_project_id,
+                "private_key": private_key,
+                "client_email": firebase_client_email,
+                "token_uri": "https://oauth2.googleapis.com/token",
+            }
+            
+            cred = credentials.Certificate(service_account_info)
             firebase_admin.initialize_app(cred)
-            print(f"Firebase Admin initialized with service account: {service_account_path}")
+            print(f"Firebase Admin initialized with environment variables for project: {firebase_project_id}")
         else:
-            # Use default credentials (for Cloud Run, GCP environments)
-            firebase_admin.initialize_app()
-            print("Firebase Admin initialized with default credentials")
+            # Local: Try to use service account file if it exists
+            service_account_path = os.getenv(
+                'FIREBASE_SERVICE_ACCOUNT_PATH',
+                'service-account.json'
+            )
+            
+            if os.path.exists(service_account_path):
+                cred = credentials.Certificate(service_account_path)
+                firebase_admin.initialize_app(cred)
+                print(f"Firebase Admin initialized with service account file: {service_account_path}")
+            else:
+                # Fallback: Use default credentials (for Cloud Run, GCP environments)
+                firebase_admin.initialize_app()
+                print("Firebase Admin initialized with default credentials")
         
         _firebase_initialized = True
         
