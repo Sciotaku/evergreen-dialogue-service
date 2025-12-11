@@ -5,12 +5,34 @@ from sqlalchemy.orm import Session
 from app.classes.dialogues import DialogueCreate, DialogueResponse
 from app.functions.database import get_db
 from app.services.dialogue_service import DialogueService
+from app.services.user_service import UserService
+from app.middleware.firebase_auth import get_current_user
 
 router = APIRouter(prefix="/dialogues", tags=["Dialogues"])
 
 
+# ============================================================================
+# ADMIN/COLLABORATOR REQUIREMENT
+# ============================================================================
+
+def require_admin_or_collaborator(current_user_data: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Dependency to require admin or collaborator role for dialogue management"""
+    user = UserService.get_user_by_uid(db, current_user_data['firebase_uid'])
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.role not in ['admin', 'collaborator']:
+        raise HTTPException(
+            status_code=403,
+            detail="Admin or collaborator access required to manage dialogues"
+        )
+    
+    return user
+
+
 @router.post("", response_model=DialogueResponse, status_code=201)
-async def create_dialogue(dialogue: DialogueCreate, db: Session = Depends(get_db)):
+async def create_dialogue(dialogue: DialogueCreate, db: Session = Depends(get_db)): # TODO: add auth protection once all dialogues are uploaded
     """
     Create a new dialogue by parsing CSV and storing in database.
     
@@ -66,10 +88,15 @@ async def create_dialogue(dialogue: DialogueCreate, db: Session = Depends(get_db
         raise HTTPException(status_code=500, detail=f"Failed to create dialogue: {str(e)}")
 
 
-@router.get("/{dialogue_id}", response_model=DialogueResponse)
-async def get_dialogue(dialogue_id: str, db: Session = Depends(get_db)):
+@router.get("/{dialogue_id}", response_model=DialogueResponse, dependencies=[Depends(require_admin_or_collaborator)])
+async def get_dialogue(
+    dialogue_id: str, 
+    db: Session = Depends(get_db)
+):
     """
     Retrieve a dialogue by its ID.
+    
+    Requires admin or collaborator authentication.
     
     Args:
         dialogue_id: UUID of the dialogue
@@ -78,6 +105,8 @@ async def get_dialogue(dialogue_id: str, db: Session = Depends(get_db)):
         Dialogue with all metadata and parsed JSON
         
     Raises:
+        401: If not authenticated
+        403: If not admin
         404: If dialogue not found
     """
     dialogue = DialogueService.get_dialogue(dialogue_id, db)
@@ -112,7 +141,7 @@ async def get_dialogue(dialogue_id: str, db: Session = Depends(get_db)):
     )
 
 
-@router.get("", response_model=List[DialogueResponse])
+@router.get("", response_model=List[DialogueResponse], dependencies=[Depends(require_admin_or_collaborator)])
 async def list_dialogues(
     topic: Optional[str] = Query(None, description="Filter by intervention topic"),
     team: Optional[str] = Query(None, description="Filter by team"),
@@ -124,6 +153,8 @@ async def list_dialogues(
     """
     List all dialogues with optional filters.
     
+    Requires admin or collaborator authentication.
+    
     Args:
         topic: Filter by intervention topic
         team: Filter by team
@@ -133,6 +164,10 @@ async def list_dialogues(
         
     Returns:
         List of dialogues matching the criteria
+        
+    Raises:
+        401: If not authenticated
+        403: If not admin
     """
     dialogues = DialogueService.get_all_dialogues(
         db=db,
