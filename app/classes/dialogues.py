@@ -93,3 +93,11 @@ class DialogueParseResponse(BaseModel):
     success: bool
     dialogue_json: dict | None = None
     error: str | None = None
+
+
+class DialogueListResponse(BaseModel):
+    """Model for paginated dialogue list response"""
+    dialogues: list[DialogueResponse]
+    total: int
+    limit: int
+    offset: int

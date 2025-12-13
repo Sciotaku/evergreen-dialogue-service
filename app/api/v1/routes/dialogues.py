@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query
 from typing import List, Optional
 from sqlalchemy.orm import Session
 
-from app.classes.dialogues import DialogueCreate, DialogueResponse
+from app.classes.dialogues import DialogueCreate, DialogueResponse, DialogueListResponse
 from app.functions.database import get_db
 from app.services.dialogue_service import DialogueService
 from app.services.user_service import UserService
@@ -141,17 +141,17 @@ async def get_dialogue(
     )
 
 
-@router.get("", response_model=List[DialogueResponse], dependencies=[Depends(require_admin_or_collaborator)])
+@router.get("", response_model=DialogueListResponse, dependencies=[Depends(require_admin_or_collaborator)])
 async def list_dialogues(
     topic: Optional[str] = Query(None, description="Filter by intervention topic"),
     team: Optional[str] = Query(None, description="Filter by team"),
     production_status: Optional[str] = Query(None, description="Filter by production status"),
-    limit: int = Query(100, ge=1, le=1000, description="Maximum number of results"),
+    limit: int = Query(50, ge=1, le=1000, description="Maximum number of results (default 50)"),
     offset: int = Query(0, ge=0, description="Number of results to skip"),
     db: Session = Depends(get_db)
 ):
     """
-    List all dialogues with optional filters.
+    List all dialogues with optional filters and pagination info.
     
     Requires admin or collaborator authentication.
     
@@ -159,16 +159,25 @@ async def list_dialogues(
         topic: Filter by intervention topic
         team: Filter by team
         production_status: Filter by production status (No, In Production, Needs to be put into production, Changes needed by CC)
-        limit: Maximum number of results (default 100, max 1000)
+        limit: Maximum number of results (default 50, max 1000)
         offset: Number of results to skip for pagination
         
     Returns:
-        List of dialogues matching the criteria
+        Paginated list of dialogues with total count
         
     Raises:
         401: If not authenticated
-        403: If not admin
+        403: If not admin or collaborator
     """
+    # Get total count with same filters
+    total = DialogueService.get_dialogues_count(
+        db=db,
+        topic=topic,
+        team=team,
+        production_status=production_status
+    )
+    
+    # Get paginated dialogues
     dialogues = DialogueService.get_all_dialogues(
         db=db,
         topic=topic,
@@ -206,10 +215,15 @@ async def list_dialogues(
             notes=dialogue.notes
         ))
     
-    return response_list
+    return DialogueListResponse(
+        dialogues=response_list,
+        total=total,
+        limit=limit,
+        offset=offset
+    )
 
 
-@router.put("/{dialogue_id}", response_model=DialogueResponse)
+@router.put("/{dialogue_id}", response_model=DialogueResponse, dependencies=[Depends(require_admin_or_collaborator)])
 async def update_dialogue(
     dialogue_id: str,
     dialogue: DialogueCreate,

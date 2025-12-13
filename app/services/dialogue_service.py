@@ -145,6 +145,36 @@ class DialogueService:
         return query.limit(limit).offset(offset).all()
     
     @staticmethod
+    def get_dialogues_count(
+        db: Session,
+        topic: Optional[str] = None,
+        team: Optional[str] = None,
+        production_status: Optional[str] = None,
+    ) -> int:
+        """
+        Get total count of dialogues matching filters
+        
+        Args:
+            db: Database session
+            topic: Filter by intervention topic
+            team: Filter by team
+            production_status: Filter by production status
+            
+        Returns:
+            Total count of matching dialogues
+        """
+        query = db.query(Dialogue)
+        
+        if topic:
+            query = query.filter(Dialogue.topic == topic)
+        if team:
+            query = query.filter(Dialogue.team == team)
+        if production_status:
+            query = query.filter(Dialogue.production_status == production_status)
+        
+        return query.count()
+    
+    @staticmethod
     async def update_dialogue(
         dialogue_id: str,
         dialogue_data: DialogueCreate,
