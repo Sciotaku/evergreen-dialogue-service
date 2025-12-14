@@ -2,6 +2,7 @@ import os
 import json
 from openai import OpenAI
 from typing import Any
+OPENAI_MODEL = "gpt-5-mini"
 
 
 def get_openai_client():
@@ -13,6 +14,11 @@ def get_openai_client():
     if api_url:
         return OpenAI(base_url=api_url, api_key=api_key) #using custom API base URL, like dartmouth'ss
     return OpenAI(api_key=api_key)
+
+
+def get_model() -> str:
+    """Get model from environment variable or use default"""
+    return os.getenv("OPENAI_MODEL", OPENAI_MODEL)
 
 
 async def validate_and_clean_dialogue(raw_structure: dict) -> dict:
@@ -68,7 +74,7 @@ Return ONLY the cleaned JSON structure, no explanations."""
     try:
         client = get_openai_client()
         response = client.chat.completions.create(
-            model="gpt-5-mini",
+            model=get_model(),
             messages=[
                 {"role": "system", "content": "You are a precise JSON validator. Always return valid JSON only."},
                 {"role": "user", "content": prompt}
