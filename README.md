@@ -19,8 +19,8 @@ pip install -r requirements.txt
 - OPENAI_API_KEY
 - GOOGLE_CLOUD_PROJECT     (see notes below)
 
-# Important (local Firebase/GCP setup)
-If you plan to use Firebase / Google Cloud services locally you will usually need Application Default Credentials (ADC). Do this early during local setup:
+### Local Firebase/GCP setup
+If you plan to use Firebase / Google Cloud services locally you will usually need [Application Default Credentials (ADC)](https://cloud.google.com/docs/authentication/external/set-up-adc). Do this early during local setup:
 ```bash
 gcloud auth application-default login
 ```
@@ -52,19 +52,22 @@ Follow [these docs](https://docs.render.com/deploy-fastapi) for reference.
 Create a `.env` file at repository root (or export env vars):
 
 ### Required env variables
-- DATABASE_URL — PostgreSQL connection string (e.g. postgres://user:pass@host:port/db)
-- OPENAI_API_KEY — OpenAI API key (used by integrations)
-- GOOGLE_CLOUD_PROJECT — Google Cloud project ID used by Firebase/Cloud integrations (e.g. GOOGLE_CLOUD_PROJECT="dartmouth-flourishing-project")
+- `DATABASE_URL` — PostgreSQL connection string (e.g. postgres://user:pass@host:port/db). See below for instructions on how to set up PostgreSQL database on Render.
+- `OPENAI_API_KEY` — OpenAI API key (used by integrations)
+- `GOOGLE_CLOUD_PROJECT` — Google Cloud project ID used by Firebase/Cloud integrations (e.g. GOOGLE_CLOUD_PROJECT="dartmouth-flourishing-project")
+- `FIREBASE_SERVICE_ACCOUNT_PATH` — the name of the JSON (e.g. service-account.json). 
 
 ### Firebase / Google credentials (options)
 The app initializes Firebase Admin SDK using one of these approaches. Provide at least one method appropriate for your environment:
-- FIREBASE_SERVICE_ACCOUNT_PATH — Path to local service account JSON file (e.g. service-account.json)
-- FIREBASE_PRIVATE_KEY and FIREBASE_CLIENT_EMAIL — Service account fields provided via environment variables (the private key may contain '\n' which will be converted to newlines)
+- `FIREBASE_SERVICE_ACCOUNT_PATH` — Path to local service account JSON file (e.g. service-account.json). You may get that JSON [here](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating), then upload it to Render under ´Secret Files´ in the dashboard.
+- `FIREBASE_PRIVATE_KEY` and `FIREBASE_CLIENT_EMAIL` — Service account fields provided via environment variables (the private key may contain '\n' which will be converted to newlines)
 - If neither is provided and the app runs on GCP, default credentials will be used automatically
 
 ### Optional env variables
-- API_BASE_URL — optional custom OpenAI-compatible base URL
-- OPENAI_MODEL — optional model name to use for OpenAI/LLM calls (defaults to gpt-5-mini if not set)
+- `API_BASE_URL` — optional custom OpenAI-compatible base URL (e.g. https://chat.dartmouth.edu/api). If not set, defaults to OpenAI's URL.
+- `OPENAI_MODEL` — optional model name to use for OpenAI/LLM calls (defaults to gpt-5-mini if not set)
+- `PORT`
+- `ENVIRONMENT`
 ## API
 - Base path: /api/v1 (Example: http://localhost:8000/api/v1)
 - API docs: http://localhost:8000/docs
