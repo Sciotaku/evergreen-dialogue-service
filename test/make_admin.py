@@ -11,12 +11,13 @@ from sqlalchemy.orm import sessionmaker
 from dotenv import load_dotenv
 
 # Add parent directory to path to import app modules
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.models.user import User
 
-# Load environment variables
-load_dotenv()
+# Load environment variables from project root
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+load_dotenv(os.path.join(project_root, '.env'))
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
