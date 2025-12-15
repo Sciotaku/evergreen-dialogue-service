@@ -19,8 +19,6 @@ from app.functions.database import get_db
 from app.services.user_service import UserService
 from app.middleware.firebase_auth import get_current_user
 
-BYPASS_DOMAIN_RESTRICTION = os.getenv("BYPASS_DOMAIN_RESTRICTION", "False").lower() == "true"
-
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
@@ -35,6 +33,8 @@ async def register_or_login(
     Only allows Dartmouth email addresses (@dartmouth.edu).
     """
     try:
+        BYPASS_DOMAIN_RESTRICTION = os.getenv("BYPASS_DOMAIN_RESTRICTION", "False").lower() == "true"
+        
         email = current_user_data['email']
         
         # Enforce Dartmouth email domain
