@@ -3,8 +3,7 @@ User API Routes
 Handles user registration, authentication, and profile management
 """
 
-BYPASS_DOMAIN_RESTRICTION = False
-
+import os
 from fastapi import APIRouter, HTTPException, Depends, status, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -19,6 +18,8 @@ from app.classes.users import (
 from app.functions.database import get_db
 from app.services.user_service import UserService
 from app.middleware.firebase_auth import get_current_user
+
+BYPASS_DOMAIN_RESTRICTION = os.getenv("BYPASS_DOMAIN_RESTRICTION", "False").lower() == "true"
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -43,7 +44,8 @@ async def register_or_login(
                     status_code=403,
                     detail="Access restricted to Dartmouth email addresses (@dartmouth.edu)"
                 )
-        
+        else:
+            print("WARNING: Bypassing email domain restriction for user registration/login.")
         user_data = UserCreate(
             firebase_uid=current_user_data['firebase_uid'],
             email=email,

@@ -2,6 +2,8 @@
 User Service - Business logic for user operations
 """
 
+DEFAULT_ROLE = 'collaborator'  # Default role, must change to 'student' once all colaborators are logged in.
+
 from sqlalchemy.orm import Session
 from datetime import datetime
 from typing import Optional, List
@@ -40,7 +42,7 @@ class UserService:
             email=user_data.email,
             name=user_data.name,
             picture=user_data.picture,
-            role='student',  # Default role
+            role=DEFAULT_ROLE,  # Default role
             last_login=datetime.utcnow()
         )
         
