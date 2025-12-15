@@ -30,22 +30,32 @@ async def register_or_login(
     """
     Register new user or login existing user after Firebase authentication.
     Call this immediately after successful Google Sign-In.
-    Only allows Dartmouth email addresses (@dartmouth.edu).
+    Only allows Dartmouth email addresses (@dartmouth.edu) or whitelisted accounts in SERVICE_ACCOUNT_WHITELIST.
     """
     try:
         BYPASS_DOMAIN_RESTRICTION = os.getenv("BYPASS_DOMAIN_RESTRICTION", "False").lower() == "true"
+        # Whitelist for service accounts (read from env or hardcode)
+        SERVICE_ACCOUNT_WHITELIST = os.getenv(
+            "SERVICE_ACCOUNT_WHITELIST", 
+            ""
+        ).split(",")
         
         email = current_user_data['email']
         
-        # Enforce Dartmouth email domain
-        if not BYPASS_DOMAIN_RESTRICTION:
+        # Check if email is whitelisted service account
+        is_service_account = email.strip() in [sa.strip() for sa in SERVICE_ACCOUNT_WHITELIST]
+        
+        # Enforce Dartmouth email domain (unless service account or bypass enabled)
+        if not BYPASS_DOMAIN_RESTRICTION and not is_service_account:
             if not email.lower().endswith('@dartmouth.edu'):
                 raise HTTPException(
                     status_code=403,
                     detail="Access restricted to Dartmouth email addresses (@dartmouth.edu)"
                 )
-        else:
+        
+        if BYPASS_DOMAIN_RESTRICTION:
             print("WARNING: Bypassing email domain restriction for user registration/login.")
+        
         user_data = UserCreate(
             firebase_uid=current_user_data['firebase_uid'],
             email=email,
@@ -54,6 +64,11 @@ async def register_or_login(
         )
         
         user, is_new = UserService.get_or_create_user(db, user_data)
+        
+        # Auto-promote service accounts to admin
+        if is_service_account and user.role != 'admin':
+            print(f"Auto-promoting service account {email} to admin role")
+            UserService.update_user_role(db, user.firebase_uid, 'admin')
         
         message = "Welcome! Your account has been created." if is_new else "Welcome back!"
         

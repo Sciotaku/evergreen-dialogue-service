@@ -66,6 +66,9 @@ The app initializes Firebase Admin SDK using one of these approaches. Provide at
 ### Optional env variables
 - `API_BASE_URL` — optional custom OpenAI-compatible base URL (e.g. https://chat.dartmouth.edu/api). If not set, defaults to OpenAI's URL.
 - `OPENAI_MODEL` — optional model name to use for OpenAI/LLM calls (defaults to gpt-5-mini if not set)
+- `BYPASS_DOMAIN_RESTRICTION` — Set to `true` to allow non-@dartmouth.edu email addresses to register (default: `false`). Use with caution in production.
+- `SERVICE_ACCOUNT_WHITELIST` — Comma-separated list of service account emails allowed to bypass domain restrictions and auto-promote to admin role. Example: `SERVICE_ACCOUNT_WHITELIST="firebase-***@****.iam.gserviceaccount.com"`. Service accounts in this list will automatically be granted admin access upon registration.
+-(test/.env) `FIREBASE_API_KEY` — Firebase Web API Key, required for server-side scripts that need to exchange custom tokens for ID tokens. Find it in Firebase Console > Project Settings > General > Web API Key.
 - `PORT`
 - `ENVIRONMENT`
 ## API
