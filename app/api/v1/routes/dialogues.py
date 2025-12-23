@@ -148,34 +148,28 @@ async def list_dialogues(
     topic: Optional[str] = Query(None, description="Filter by intervention topic"),
     team: Optional[str] = Query(None, description="Filter by team"),
     production_status: Optional[str] = Query(None, description="Filter by production status"),
-    limit: int = Query(50, ge=1, le=1000, description="Maximum number of results (default 50)"),
-    offset: int = Query(0, ge=0, description="Number of results to skip"),
     light: bool = Query(False, description="When true, omit dialogue_json and dialogue_sheet to reduce payload size"),
-    no_pagination: bool = Query(False, description="When true, return all matching dialogues (ignore limit/offset)"),
     db: Session = Depends(get_db)
 ):
     """
-    List all dialogues with optional filters and pagination info.
+    List all dialogues with optional filters.
     
     Requires admin or collaborator authentication.
     
     Args:
         topic: Filter by intervention topic
         team: Filter by team
-        production_status: Filter by production status (No, In Production, Needs to be put into production, Changes needed by CC)
-        limit: Maximum number of results (default 50, max 1000)
-        offset: Number of results to skip for pagination
+        production_status: Filter by production status
         light: When true, omit dialogue_json and dialogue_sheet to reduce payload size
-        no_pagination: When true, return all matching dialogues (ignore limit/offset)
         
     Returns:
-        Paginated list of dialogues with total count
+        All dialogues matching the filters
         
     Raises:
         401: If not authenticated
         403: If not admin or collaborator
     """
-    # Get total count with same filters
+    # Get total count
     total = DialogueService.get_dialogues_count(
         db=db,
         topic=topic,
@@ -183,26 +177,14 @@ async def list_dialogues(
         production_status=production_status
     )
     
-    # Determine pagination parameters
-    if no_pagination:
-        fetch_limit = None
-        fetch_offset = 0
-        response_limit = total
-        response_offset = 0
-    else:
-        fetch_limit = limit
-        fetch_offset = offset
-        response_limit = limit
-        response_offset = offset
-    
-    # Get dialogues
+    # Get ALL dialogues (no pagination)
     dialogues = DialogueService.get_all_dialogues(
         db=db,
         topic=topic,
         team=team,
         production_status=production_status,
-        limit=fetch_limit,
-        offset=fetch_offset
+        limit=None,
+        offset=0
     )
     
     response_list = []
@@ -237,8 +219,8 @@ async def list_dialogues(
     return DialogueListResponse(
         dialogues=response_list,
         total=total,
-        limit=response_limit,
-        offset=response_offset
+        limit=total,  # Return total as limit
+        offset=0
     )
 
 
