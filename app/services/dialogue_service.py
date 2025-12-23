@@ -119,7 +119,7 @@ class DialogueService:
         topic: Optional[str] = None,
         team: Optional[str] = None,
         production_status: Optional[str] = None,
-        limit: int = 100,
+        limit: Optional[int] = 100,
         offset: int = 0
     ) -> List[Dialogue]:
         """
@@ -130,7 +130,7 @@ class DialogueService:
             topic: Filter by intervention topic
             team: Filter by team
             production_status: Filter by production status
-            limit: Maximum number of results
+            limit: Maximum number of results (None for no limit)
             offset: Number of results to skip
         """
         query = db.query(Dialogue)
@@ -142,7 +142,10 @@ class DialogueService:
         if production_status:
             query = query.filter(Dialogue.production_status == production_status)
         
-        return query.limit(limit).offset(offset).all()
+        if limit is not None:
+            query = query.limit(limit)
+        
+        return query.offset(offset).all()
     
     @staticmethod
     def get_dialogues_count(

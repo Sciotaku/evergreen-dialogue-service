@@ -150,6 +150,8 @@ async def list_dialogues(
     production_status: Optional[str] = Query(None, description="Filter by production status"),
     limit: int = Query(50, ge=1, le=1000, description="Maximum number of results (default 50)"),
     offset: int = Query(0, ge=0, description="Number of results to skip"),
+    light: bool = Query(False, description="When true, omit dialogue_json and dialogue_sheet to reduce payload size"),
+    no_pagination: bool = Query(False, description="When true, return all matching dialogues (ignore limit/offset)"),
     db: Session = Depends(get_db)
 ):
     """
@@ -163,6 +165,8 @@ async def list_dialogues(
         production_status: Filter by production status (No, In Production, Needs to be put into production, Changes needed by CC)
         limit: Maximum number of results (default 50, max 1000)
         offset: Number of results to skip for pagination
+        light: When true, omit dialogue_json and dialogue_sheet to reduce payload size
+        no_pagination: When true, return all matching dialogues (ignore limit/offset)
         
     Returns:
         Paginated list of dialogues with total count
@@ -179,14 +183,26 @@ async def list_dialogues(
         production_status=production_status
     )
     
-    # Get paginated dialogues
+    # Determine pagination parameters
+    if no_pagination:
+        fetch_limit = None
+        fetch_offset = 0
+        response_limit = total
+        response_offset = 0
+    else:
+        fetch_limit = limit
+        fetch_offset = offset
+        response_limit = limit
+        response_offset = offset
+    
+    # Get dialogues
     dialogues = DialogueService.get_all_dialogues(
         db=db,
         topic=topic,
         team=team,
         production_status=production_status,
-        limit=limit,
-        offset=offset
+        limit=fetch_limit,
+        offset=fetch_offset
     )
     
     response_list = []
@@ -198,9 +214,9 @@ async def list_dialogues(
             team=dialogue.team,
             topic=dialogue.topic,
             author_name=dialogue.author_name,
-            dialogue_sheet=dialogue.dialogue_sheet,
+            dialogue_sheet=None if light else dialogue.dialogue_sheet,
             tab_name=dialogue.tab_name,
-            dialogue_json=dialogue.dialogue_json,
+            dialogue_json=None if light else dialogue.dialogue_json,
             date_added=dialogue.date_added.isoformat() if dialogue.date_added else None,
             meets_basic_requirements=dialogue.meets_basic_requirements,
             reviewed_status=dialogue.reviewed_status,
@@ -221,8 +237,8 @@ async def list_dialogues(
     return DialogueListResponse(
         dialogues=response_list,
         total=total,
-        limit=limit,
-        offset=offset
+        limit=response_limit,
+        offset=response_offset
     )
 
 
