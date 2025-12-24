@@ -5,7 +5,7 @@ from typing import Any
 OPENAI_MODEL = "gpt-5-mini"
 
 
-def get_openai_client():
+def get_openai_client() -> OpenAI:
     """Get or create OpenAI client with API key from environment"""
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
@@ -20,7 +20,7 @@ def get_model() -> str:
     """Get model from environment variable or use default"""
     return os.getenv("OPENAI_MODEL", OPENAI_MODEL)
 
-
+# TODO: refine the dialogue to dialogue prompt & structure
 async def validate_and_clean_dialogue(raw_structure: dict) -> dict:
     """
     Use OpenAI to validate and clean a dialogue structure.
@@ -43,11 +43,11 @@ IMPORTANT CONTEXT: The CSV had "suggested chips" (UI text) and "next pages" (act
 - If a chip seems like a "decline" or "exit" option (like "No thanks", "Maybe another day"), it should either:
   a) Point to a decline/end page if one exists, OR
   b) Point to the same end page as other terminal paths
-
+- Some next_pages are pages in other CSVs. In those cases, the chip should have a "next_dialogue" string field that contains the dialogue filename.
 Your task:
 1. Ensure EVERY chip has a valid next_page that points to an existing page
 2. For chips without next_page: analyze the context and assign the most appropriate destination
-3. Clean up and format bot messages (remove extra quotes, fix typos)
+3. Clean up and format bot messages (remove extra quotes, fix minor typos)
 4. Clean up chip labels (remove extra quotes, format consistently)
 5. Ensure input_type is correctly set: 'chips' if there are chips, 'free' if user provides free text
 6. Validate all page references exist
@@ -60,7 +60,7 @@ CRITICAL: Return ONLY valid JSON matching this exact schema:
       "bot_message": "string",
       "input_type": "chips" | "free",
       "chips": [
-        {{"label": "string", "next_page": "string"}}
+        {{"label": "string", "next_page": "string"}} //and ,"next_dialogue": "string" IF it is pointing to another CSV
       ]
     }}
   }}
@@ -76,6 +76,7 @@ Return ONLY the cleaned JSON structure, no explanations."""
         response = client.chat.completions.create(
             model=get_model(),
             messages=[
+                # TODO: verify that this is optimal and/or necessary
                 {"role": "system", "content": "You are a precise JSON validator. Always return valid JSON only."},
                 {"role": "user", "content": prompt}
             ],
