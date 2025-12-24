@@ -6,7 +6,7 @@ Handles reviewer management operations
 from fastapi import APIRouter, HTTPException, Depends, status
 from sqlalchemy.orm import Session
 from typing import List
-from users import require_admin
+
 from app.classes.reviewers import (
     ReviewerCreate,
     ReviewerUpdate,
@@ -18,6 +18,22 @@ from app.middleware.firebase_auth import get_current_user
 from app.services.user_service import UserService
 
 router = APIRouter(prefix="/reviewers", tags=["Reviewers"])
+
+
+def require_admin(current_user_data: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Dependency to require admin role"""
+    user = UserService.get_user_by_uid(db, current_user_data['firebase_uid'])
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.role != 'admin':
+        raise HTTPException(
+            status_code=403,
+            detail="Admin access required"
+        )
+    
+    return user
 
 @router.get("", response_model=List[ReviewerResponse])
 async def list_all_reviewers(db: Session = Depends(get_db)):
