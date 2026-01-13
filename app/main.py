@@ -4,8 +4,6 @@ from app.api.router import router as api_router
 from app.functions.handlers import logger_exception_handler
 from app.middleware.firebase_auth import initialize_firebase
 from dotenv import load_dotenv
-
-from fastapi import FastAPI
 from app.functions.database import engine
 from app.models import sensor_models
 

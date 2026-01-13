@@ -46,11 +46,14 @@ class UserService:
             last_login=datetime.utcnow()
         )
         
-        db.add(db_user)
-        db.commit()
-        db.refresh(db_user)
-        
-        return db_user
+        try:
+            db.add(db_user)
+            db.commit()
+            db.refresh(db_user)
+            return db_user
+        except Exception as e:
+            db.rollback()
+            raise
     
     @staticmethod
     def get_or_create_user(db: Session, user_data: UserCreate) -> tuple[User, bool]:
