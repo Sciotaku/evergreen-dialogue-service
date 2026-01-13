@@ -56,18 +56,13 @@ async def create_dialogue(dialogue: DialogueCreate, db: Session = Depends(get_db
         response = DialogueResponse(
             dialogue_id=str(created_dialogue.dialogue_id),
             name=created_dialogue.name,
-            week=created_dialogue.week,
-            team=created_dialogue.team,
             topic=created_dialogue.topic,
             author_name=created_dialogue.author_name,
             dialogue_sheet=created_dialogue.dialogue_sheet,
-            tab_name=created_dialogue.tab_name,
             dialogue_json=created_dialogue.dialogue_json,
             date_added=created_dialogue.date_added.isoformat() if created_dialogue.date_added else None,
             meets_basic_requirements=created_dialogue.meets_basic_requirements,
             reviewed_status=created_dialogue.reviewed_status,
-            basic_reviewer=created_dialogue.basic_reviewer,
-            advanced_reviewer=created_dialogue.advanced_reviewer,
             date_of_most_recent_review=created_dialogue.date_of_most_recent_review.isoformat() if created_dialogue.date_of_most_recent_review else None,
             review_comments=created_dialogue.review_comments,
             project_assistant_making_edits=created_dialogue.project_assistant_making_edits,
@@ -75,8 +70,6 @@ async def create_dialogue(dialogue: DialogueCreate, db: Session = Depends(get_db
             changes_made=created_dialogue.changes_made,
             second_review=created_dialogue.second_review,
             production_status=created_dialogue.production_status,
-            dialogflow_team_member=created_dialogue.dialogflow_team_member,
-            notes_from_production_team=created_dialogue.notes_from_production_team,
             notes=created_dialogue.notes
         )
         
@@ -118,18 +111,13 @@ async def get_dialogue(
     return DialogueResponse(
         dialogue_id=str(dialogue.dialogue_id),
         name=dialogue.name,
-        week=dialogue.week,
-        team=dialogue.team,
         topic=dialogue.topic,
         author_name=dialogue.author_name,
         dialogue_sheet=dialogue.dialogue_sheet,
-        tab_name=dialogue.tab_name,
         dialogue_json=dialogue.dialogue_json,
         date_added=dialogue.date_added.isoformat() if dialogue.date_added else None,
         meets_basic_requirements=dialogue.meets_basic_requirements,
         reviewed_status=dialogue.reviewed_status,
-        basic_reviewer=dialogue.basic_reviewer,
-        advanced_reviewer=dialogue.advanced_reviewer,
         date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
         review_comments=dialogue.review_comments,
         project_assistant_making_edits=dialogue.project_assistant_making_edits,
@@ -137,8 +125,6 @@ async def get_dialogue(
         changes_made=dialogue.changes_made,
         second_review=dialogue.second_review,
         production_status=dialogue.production_status,
-        dialogflow_team_member=dialogue.dialogflow_team_member,
-        notes_from_production_team=dialogue.notes_from_production_team,
         notes=dialogue.notes
     )
 
@@ -146,7 +132,6 @@ async def get_dialogue(
 @router.get("", response_model=DialogueListResponse, dependencies=[Depends(require_admin_or_collaborator)])
 async def list_dialogues(
     topic: Optional[str] = Query(None, description="Filter by intervention topic"),
-    team: Optional[str] = Query(None, description="Filter by team"),
     production_status: Optional[str] = Query(None, description="Filter by production status"),
     light: bool = Query(False, description="When true, omit dialogue_json and dialogue_sheet to reduce payload size"),
     db: Session = Depends(get_db)
@@ -158,7 +143,6 @@ async def list_dialogues(
     
     Args:
         topic: Filter by intervention topic
-        team: Filter by team
         production_status: Filter by production status
         light: When true, omit dialogue_json and dialogue_sheet to reduce payload size
         
@@ -173,7 +157,6 @@ async def list_dialogues(
     total = DialogueService.get_dialogues_count(
         db=db,
         topic=topic,
-        team=team,
         production_status=production_status
     )
     
@@ -181,7 +164,6 @@ async def list_dialogues(
     dialogues = DialogueService.get_all_dialogues(
         db=db,
         topic=topic,
-        team=team,
         production_status=production_status,
         limit=None,
         offset=0
@@ -192,18 +174,13 @@ async def list_dialogues(
         response_list.append(DialogueResponse(
             dialogue_id=str(dialogue.dialogue_id),
             name=dialogue.name,
-            week=dialogue.week,
-            team=dialogue.team,
             topic=dialogue.topic,
             author_name=dialogue.author_name,
             dialogue_sheet=None if light else dialogue.dialogue_sheet,
-            tab_name=dialogue.tab_name,
             dialogue_json=None if light else dialogue.dialogue_json,
             date_added=dialogue.date_added.isoformat() if dialogue.date_added else None,
             meets_basic_requirements=dialogue.meets_basic_requirements,
             reviewed_status=dialogue.reviewed_status,
-            basic_reviewer=dialogue.basic_reviewer,
-            advanced_reviewer=dialogue.advanced_reviewer,
             date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
             review_comments=dialogue.review_comments,
             project_assistant_making_edits=dialogue.project_assistant_making_edits,
@@ -211,8 +188,6 @@ async def list_dialogues(
             changes_made=dialogue.changes_made,
             second_review=dialogue.second_review,
             production_status=dialogue.production_status,
-            dialogflow_team_member=dialogue.dialogflow_team_member,
-            notes_from_production_team=dialogue.notes_from_production_team,
             notes=dialogue.notes
         ))
     
@@ -255,18 +230,13 @@ async def update_dialogue(
         return DialogueResponse(
             dialogue_id=str(updated_dialogue.dialogue_id),
             name=updated_dialogue.name,
-            week=updated_dialogue.week,
-            team=updated_dialogue.team,
             topic=updated_dialogue.topic,
             author_name=updated_dialogue.author_name,
             dialogue_sheet=updated_dialogue.dialogue_sheet,
-            tab_name=updated_dialogue.tab_name,
             dialogue_json=updated_dialogue.dialogue_json,
             date_added=updated_dialogue.date_added.isoformat() if updated_dialogue.date_added else None,
             meets_basic_requirements=updated_dialogue.meets_basic_requirements,
             reviewed_status=updated_dialogue.reviewed_status,
-            basic_reviewer=updated_dialogue.basic_reviewer,
-            advanced_reviewer=updated_dialogue.advanced_reviewer,
             date_of_most_recent_review=updated_dialogue.date_of_most_recent_review.isoformat() if updated_dialogue.date_of_most_recent_review else None,
             review_comments=updated_dialogue.review_comments,
             project_assistant_making_edits=updated_dialogue.project_assistant_making_edits,
@@ -274,8 +244,6 @@ async def update_dialogue(
             changes_made=updated_dialogue.changes_made,
             second_review=updated_dialogue.second_review,
             production_status=updated_dialogue.production_status,
-            dialogflow_team_member=updated_dialogue.dialogflow_team_member,
-            notes_from_production_team=updated_dialogue.notes_from_production_team,
             notes=updated_dialogue.notes
         )
         

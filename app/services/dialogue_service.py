@@ -68,18 +68,13 @@ class DialogueService:
         dialogue = Dialogue(
             dialogue_id=uuid.UUID(dialogue_data.dialogue_id),
             name=dialogue_data.name,
-            week=dialogue_data.week,
-            team=dialogue_data.team,
             topic=dialogue_data.topic,
             author_name=dialogue_data.author_name,
             dialogue_sheet=dialogue_data.dialogue_sheet,
-            tab_name=dialogue_data.tab_name,
             dialogue_json=parsed_json,
             date_added=date_added,
             meets_basic_requirements=dialogue_data.meets_basic_requirements,
             reviewed_status=dialogue_data.reviewed_status,
-            basic_reviewer=dialogue_data.basic_reviewer,
-            advanced_reviewer=dialogue_data.advanced_reviewer,
             date_of_most_recent_review=date_of_review,
             review_comments=dialogue_data.review_comments,
             project_assistant_making_edits=dialogue_data.project_assistant_making_edits,
@@ -87,8 +82,6 @@ class DialogueService:
             changes_made=dialogue_data.changes_made,
             second_review=dialogue_data.second_review,
             production_status=dialogue_data.production_status,
-            dialogflow_team_member=dialogue_data.dialogflow_team_member,
-            notes_from_production_team=dialogue_data.notes_from_production_team,
             notes=dialogue_data.notes
         )
         
@@ -117,7 +110,6 @@ class DialogueService:
     def get_all_dialogues(
         db: Session,
         topic: Optional[str] = None,
-        team: Optional[str] = None,
         production_status: Optional[str] = None,
         limit: Optional[int] = 100,
         offset: int = 0
@@ -128,7 +120,6 @@ class DialogueService:
         Args:
             db: Database session
             topic: Filter by intervention topic
-            team: Filter by team
             production_status: Filter by production status
             limit: Maximum number of results (None for no limit)
             offset: Number of results to skip
@@ -137,8 +128,6 @@ class DialogueService:
         
         if topic:
             query = query.filter(Dialogue.topic == topic)
-        if team:
-            query = query.filter(Dialogue.team == team)
         if production_status:
             query = query.filter(Dialogue.production_status == production_status)
         
@@ -151,7 +140,6 @@ class DialogueService:
     def get_dialogues_count(
         db: Session,
         topic: Optional[str] = None,
-        team: Optional[str] = None,
         production_status: Optional[str] = None,
     ) -> int:
         """
@@ -160,7 +148,6 @@ class DialogueService:
         Args:
             db: Database session
             topic: Filter by intervention topic
-            team: Filter by team
             production_status: Filter by production status
             
         Returns:
@@ -170,8 +157,6 @@ class DialogueService:
         
         if topic:
             query = query.filter(Dialogue.topic == topic)
-        if team:
-            query = query.filter(Dialogue.team == team)
         if production_status:
             query = query.filter(Dialogue.production_status == production_status)
         
@@ -213,23 +198,16 @@ class DialogueService:
         
         # Update all fields
         dialogue.name = dialogue_data.name
-        dialogue.week = dialogue_data.week
-        dialogue.team = dialogue_data.team
         dialogue.topic = dialogue_data.topic
         dialogue.author_name = dialogue_data.author_name
         dialogue.dialogue_sheet = dialogue_data.dialogue_sheet
-        dialogue.tab_name = dialogue_data.tab_name
         dialogue.meets_basic_requirements = dialogue_data.meets_basic_requirements
         dialogue.reviewed_status = dialogue_data.reviewed_status
-        dialogue.basic_reviewer = dialogue_data.basic_reviewer
-        dialogue.advanced_reviewer = dialogue_data.advanced_reviewer
         dialogue.review_comments = dialogue_data.review_comments
         dialogue.project_assistant_making_edits = dialogue_data.project_assistant_making_edits
         dialogue.changes_made = dialogue_data.changes_made
         dialogue.second_review = dialogue_data.second_review
         dialogue.production_status = dialogue_data.production_status
-        dialogue.dialogflow_team_member = dialogue_data.dialogflow_team_member
-        dialogue.notes_from_production_team = dialogue_data.notes_from_production_team
         dialogue.notes = dialogue_data.notes
         
         # Update dates if provided

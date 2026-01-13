@@ -13,14 +13,11 @@ class Dialogue(Base):
     name = Column(String, nullable=False)  # Dialogue Name / Brief Description
     
     # Team and assignment info
-    week = Column(String)  # Week column
-    team = Column(String)  # Team number/name
     topic = Column(String)  # Intervention Topic
     author_name = Column(String)  # Project Assistant
     
     # Dialogue content
     dialogue_sheet = Column(Text)  # Original CSV string (from Dialogue Sheet link content)
-    tab_name = Column(String)  # Tab Name (if applicable)
     dialogue_json = Column(JSON)  # Parsed dialogue structure
     
     # Dates
@@ -29,8 +26,6 @@ class Dialogue(Base):
     # Review and approval workflow
     meets_basic_requirements = Column(String)  # "Yes", "No"
     reviewed_status = Column(String)  # "Yes (1)", "Needs Review", etc.
-    basic_reviewer = Column(String)  # Basic Reviewer name
-    advanced_reviewer = Column(String)  # Advanced Review (Staff) name
     date_of_most_recent_review = Column(Date)  # Date of Most Recent Review
     review_comments = Column(Text)  # Review Comments
     
@@ -43,11 +38,7 @@ class Dialogue(Base):
     # Production status - maps to your 4 statuses
     production_status = Column(String)  # "No", "In Production", "Needs to be put into production", "Changes needed by CC"
     
-    # DialogFlow assignment
-    dialogflow_team_member = Column(String)  # DialogFlow Team Member
-    
     # Notes
-    notes_from_production_team = Column(Text)  # Notes From Production Team
     notes = Column(Text)  # General Notes
 
     def __repr__(self):
