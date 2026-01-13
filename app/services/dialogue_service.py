@@ -202,6 +202,14 @@ class DialogueService:
                 dialogue.dialogue_json = parsed_json
             except Exception as e:
                 raise Exception(f"Failed to parse updated dialogue CSV: {str(e)}")
+        # If dialogue_json is provided directly (from frontend edits), use it
+        elif dialogue_data.dialogue_json:
+            try:
+                import json
+                # Parse the stringified JSON from the frontend
+                dialogue.dialogue_json = json.loads(dialogue_data.dialogue_json)
+            except Exception as e:
+                raise Exception(f"Failed to parse dialogue_json: {str(e)}")
         
         # Update all fields
         dialogue.name = dialogue_data.name
