@@ -68,7 +68,7 @@ Your tasks:
 CRITICAL: Return ONLY valid JSON matching this exact schema:
 {{
   "pages": {{
-    "PageID::intent": {{
+    "page_id": {{
       "bot_message": "string",
       "input_type": "chips" | "free",
       "chips": [

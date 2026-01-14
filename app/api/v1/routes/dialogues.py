@@ -70,7 +70,9 @@ async def create_dialogue(dialogue: DialogueCreate, db: Session = Depends(get_db
             changes_made=created_dialogue.changes_made,
             second_review=created_dialogue.second_review,
             production_status=created_dialogue.production_status,
-            notes=created_dialogue.notes
+            notes=created_dialogue.notes,
+            created_at=created_dialogue.created_at,
+            updated_at=created_dialogue.updated_at
         )
         
         return response
@@ -125,7 +127,9 @@ async def get_dialogue(
         changes_made=dialogue.changes_made,
         second_review=dialogue.second_review,
         production_status=dialogue.production_status,
-        notes=dialogue.notes
+        notes=dialogue.notes,
+        created_at=dialogue.created_at,
+        updated_at=dialogue.updated_at
     )
 
 
@@ -188,7 +192,9 @@ async def list_dialogues(
             changes_made=dialogue.changes_made,
             second_review=dialogue.second_review,
             production_status=dialogue.production_status,
-            notes=dialogue.notes
+            notes=dialogue.notes,
+            created_at=dialogue.created_at,
+            updated_at=dialogue.updated_at
         ))
     
     return DialogueListResponse(
@@ -244,7 +250,9 @@ async def update_dialogue(
             changes_made=updated_dialogue.changes_made,
             second_review=updated_dialogue.second_review,
             production_status=updated_dialogue.production_status,
-            notes=updated_dialogue.notes
+            notes=updated_dialogue.notes,
+            created_at=updated_dialogue.created_at,
+            updated_at=updated_dialogue.updated_at
         )
         
     except ValueError as e:

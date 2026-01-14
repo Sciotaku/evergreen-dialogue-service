@@ -131,6 +131,10 @@ class DialogueService:
         if production_status:
             query = query.filter(Dialogue.production_status == production_status)
         
+        # Order by updated_at descending (most recently updated first)
+        # If updated_at is null, fall back to created_at
+        query = query.order_by(Dialogue.updated_at.desc().nullslast(), Dialogue.created_at.desc())
+        
         if limit is not None:
             query = query.limit(limit)
         
