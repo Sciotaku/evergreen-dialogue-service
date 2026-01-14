@@ -188,10 +188,6 @@ async def upload_media(
         # Upload with content type
         blob.upload_from_string(file_data, content_type=content_type)
         
-        #TODO: In the future, if we want to restrict access, we can set ACLs here
-        # Make the blob publicly accessible
-        blob.make_public()
-        
         # Return public URL and media type
         public_url = blob.public_url
         
