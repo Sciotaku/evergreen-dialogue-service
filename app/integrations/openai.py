@@ -74,7 +74,9 @@ CRITICAL: Return ONLY valid JSON matching this exact schema:
       "chips": [
         {{"label": "string", "next_page": "string", "next_dialogue": "string (optional - used for cross-dialogue navigation only)"}}
       ],
-      "next_page": "string (optional - used for free input types)"
+      "next_page": "string (optional - used for free input types)",
+      "media_url": "string (optional - URL to image/video/audio file)",
+      "media_type": "string (optional - 'image', 'video', 'audio', or 'other')"
     }}
   }}
 }}

@@ -1,12 +1,14 @@
-from fastapi import APIRouter, HTTPException, Depends, Query
+from fastapi import APIRouter, HTTPException, Depends, Query, UploadFile, File, Form
 from typing import List, Optional
 from sqlalchemy.orm import Session
+import json
 
 from app.classes.dialogues import DialogueCreate, DialogueResponse, DialogueListResponse
 from app.functions.database import get_db
 from app.services.dialogue_service import DialogueService
 from app.services.user_service import UserService
 from app.middleware.firebase_auth import get_current_user
+from app.integrations.google_cloud_storage import upload_media, delete_media, delete_page_media
 
 router = APIRouter(prefix="/dialogues", tags=["Dialogues"])
 
@@ -287,3 +289,202 @@ async def delete_dialogue(dialogue_id: str, db: Session = Depends(get_db)):
     except Exception as e:
         print(f"Error deleting dialogue: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to delete dialogue: {str(e)}")
+
+
+# ============================================================================
+# MEDIA MANAGEMENT ENDPOINTS
+# ============================================================================
+
+@router.post("/{dialogue_id}/pages/{page_id}/media", dependencies=[Depends(require_admin_or_collaborator)])
+async def upload_page_media(
+    dialogue_id: str,
+    page_id: str,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+    """
+    Upload a media file (image, video, audio) for a specific dialogue page.
+    
+    The file will be stored in Google Cloud Storage and the URL will be
+    automatically added to the page in the dialogue_json.
+    
+    Supported formats:
+    - Images: jpg, jpeg, png, gif, webp, svg
+    - Videos: mp4, webm, mov, avi
+    - Audio: mp3, wav, ogg
+    
+    Args:
+        dialogue_id: UUID of the dialogue
+        page_id: ID of the page (e.g., "intro_page::intro")
+        file: Media file to upload
+        
+    Returns:
+        dict with media_url and media_type
+        
+    Raises:
+        404: If dialogue or page not found
+        400: If file upload fails
+        500: If database update fails
+    """
+    try:
+        # Get the dialogue
+        dialogue = DialogueService.get_dialogue(dialogue_id, db)
+        if not dialogue:
+            raise HTTPException(status_code=404, detail=f"Dialogue {dialogue_id} not found")
+        
+        # Parse dialogue_json
+        if not dialogue.dialogue_json:
+            raise HTTPException(status_code=400, detail="Dialogue has no parsed JSON structure")
+        
+        dialogue_structure = dialogue.dialogue_json
+        
+        # Check if page exists
+        if page_id not in dialogue_structure.get('pages', {}):
+            raise HTTPException(
+                status_code=404, 
+                detail=f"Page '{page_id}' not found in dialogue. Available pages: {list(dialogue_structure.get('pages', {}).keys())}"
+            )
+        
+        # Read file data
+        file_data = await file.read()
+        
+        # Upload to GCS
+        media_url, media_type = await upload_media(
+            file_data=file_data,
+            filename=file.filename or "unnamed",
+            dialogue_id=dialogue_id,
+            page_id=page_id,
+            content_type=file.content_type
+        )
+        
+        # Update the page in dialogue_json
+        dialogue_structure['pages'][page_id]['media_url'] = media_url
+        dialogue_structure['pages'][page_id]['media_type'] = media_type
+        
+        update_data = DialogueCreate(
+            dialogue_id=dialogue_id,
+            name=dialogue.name,
+            topic=dialogue.topic,
+            author_name=dialogue.author_name,
+            dialogue_sheet=dialogue.dialogue_sheet or "",
+            dialogue_json=json.dumps(dialogue_structure),  # Stringify for update
+            date_added=dialogue.date_added.isoformat() if dialogue.date_added else None,
+            meets_basic_requirements=dialogue.meets_basic_requirements,
+            reviewed_status=dialogue.reviewed_status,
+            date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
+            review_comments=dialogue.review_comments,
+            project_assistant_making_edits=dialogue.project_assistant_making_edits,
+            due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
+            changes_made=dialogue.changes_made,
+            second_review=dialogue.second_review,
+            production_status=dialogue.production_status,
+            notes=dialogue.notes
+        )
+        
+        await DialogueService.update_dialogue(dialogue_id, update_data, db)
+        
+        return {
+            "success": True,
+            "media_url": media_url,
+            "media_type": media_type,
+            "page_id": page_id,
+            "message": f"Media uploaded successfully to page '{page_id}'"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error uploading media: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to upload media: {str(e)}")
+
+
+@router.delete("/{dialogue_id}/pages/{page_id}/media", dependencies=[Depends(require_admin_or_collaborator)])
+async def delete_page_media_endpoint(
+    dialogue_id: str,
+    page_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Delete media from a specific dialogue page.
+    
+    This removes the media file from Google Cloud Storage and updates
+    the dialogue_json to remove media_url and media_type fields.
+    
+    Args:
+        dialogue_id: UUID of the dialogue
+        page_id: ID of the page
+        
+    Returns:
+        dict with success message
+        
+    Raises:
+        404: If dialogue or page not found
+        500: If deletion fails
+    """
+    try:
+        # Get the dialogue
+        dialogue = DialogueService.get_dialogue(dialogue_id, db)
+        if not dialogue:
+            raise HTTPException(status_code=404, detail=f"Dialogue {dialogue_id} not found")
+        
+        # Parse dialogue_json
+        if not dialogue.dialogue_json:
+            raise HTTPException(status_code=400, detail="Dialogue has no parsed JSON structure")
+        
+        dialogue_structure = dialogue.dialogue_json
+        
+        # Check if page exists
+        if page_id not in dialogue_structure.get('pages', {}):
+            raise HTTPException(
+                status_code=404, 
+                detail=f"Page '{page_id}' not found in dialogue"
+            )
+        
+        page = dialogue_structure['pages'][page_id]
+        
+        # Delete from GCS if media exists
+        if page.get('media_url'):
+            try:
+                await delete_media(page['media_url'])
+            except Exception as e:
+                print(f"Warning: Could not delete media file: {str(e)}")
+        
+        # Remove media fields from page
+        page.pop('media_url', None)
+        page.pop('media_type', None)
+        
+        # Update dialogue in database
+        update_data = DialogueCreate(
+            dialogue_id=dialogue_id,
+            name=dialogue.name,
+            topic=dialogue.topic,
+            author_name=dialogue.author_name,
+            dialogue_sheet=dialogue.dialogue_sheet or "",
+            dialogue_json=json.dumps(dialogue_structure),
+            date_added=dialogue.date_added.isoformat() if dialogue.date_added else None,
+            meets_basic_requirements=dialogue.meets_basic_requirements,
+            reviewed_status=dialogue.reviewed_status,
+            date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
+            review_comments=dialogue.review_comments,
+            project_assistant_making_edits=dialogue.project_assistant_making_edits,
+            due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
+            changes_made=dialogue.changes_made,
+            second_review=dialogue.second_review,
+            production_status=dialogue.production_status,
+            notes=dialogue.notes
+        )
+        
+        await DialogueService.update_dialogue(dialogue_id, update_data, db)
+        
+        return {
+            "success": True,
+            "page_id": page_id,
+            "message": f"Media removed from page '{page_id}'"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error deleting media: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to delete media: {str(e)}")
+

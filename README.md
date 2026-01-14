@@ -56,6 +56,7 @@ Create a `.env` file at repository root (or export env vars):
 - `OPENAI_API_KEY` — OpenAI API key (used by integrations)
 - `GOOGLE_CLOUD_PROJECT` — Google Cloud project ID used by Firebase/Cloud integrations (e.g. GOOGLE_CLOUD_PROJECT="dartmouth-flourishing-project")
 - `FIREBASE_SERVICE_ACCOUNT_PATH` — the name of the JSON (e.g. service-account.json). 
+- `GCS_MEDIA_BUCKET` — Google Cloud Storage bucket name for dialogue media files (e.g. `evergreen-dialogue-media`). The bucket must exist and be configured with public read access for uploaded files. 
 
 ### Firebase / Google credentials (options)
 The app initializes Firebase Admin SDK using one of these approaches. Provide at least one method appropriate for your environment:
@@ -74,6 +75,38 @@ The app initializes Firebase Admin SDK using one of these approaches. Provide at
 ## API
 - Base path: /api/v1 (Example: http://localhost:8000/api/v1)
 - API docs: http://localhost:8000/docs
+
+## Media Storage (Images, Videos, Audio)
+
+Content creators can upload media files to dialogue pages through the frontend. Media is stored in Google Cloud Storage and automatically linked to pages.
+
+### Setup GCS Bucket
+
+1. **Create bucket** in [Google Cloud Console](https://console.cloud.google.com/storage):
+   ```bash
+   # Or via CLI:
+   gsutil mb gs://evergreen-dialogue-media
+   gsutil iam ch allUsers:objectViewer gs://evergreen-dialogue-media
+   ```
+
+2. **Grant service account access**:
+   - In GCS bucket → Permissions → Grant Access
+   - Add your service account email (e.g., `firebase-adminsdk@project.iam.gserviceaccount.com`)
+   - Grant role: `Storage Object Admin`
+
+3. **Set environment variable**:
+   ```bash
+   GCS_MEDIA_BUCKET=evergreen-dialogue-media
+   ```
+
+### Media API Endpoints
+
+- **POST** `/api/v1/dialogues/{dialogue_id}/pages/{page_id}/media` - Upload media file
+- **DELETE** `/api/v1/dialogues/{dialogue_id}/pages/{page_id}/media` - Remove media
+
+Supported formats: jpg, png, gif, webp, svg, mp4, webm, mov, avi, mp3, wav, ogg
+
+Files are organized as: `gs://bucket/dialogues/{dialogue_id}/{page_id}/{unique_id}.ext`
 
 ## Database
 - This project uses SQLAlchemy models in `app/models`.
@@ -100,6 +133,10 @@ The app initializes Firebase Admin SDK using one of these approaches. Provide at
   - Provide a local service account JSON and set FIREBASE_SERVICE_ACCOUNT_PATH=/path/to/service-account.json.
   - Provide service account fields via env vars: FIREBASE_PRIVATE_KEY and FIREBASE_CLIENT_EMAIL (the private key may include `\n` which will be converted to newlines by the app).
   See: https://cloud.google.com/docs/authentication/external/set-up-adc
+- **GCS Media Upload Issues**:
+  - `GCS_MEDIA_BUCKET not set`: Add the env variable in your `.env` file
+  - `403 Forbidden`: Ensure service account has `Storage Object Admin` role on the bucket
+  - Media not displaying: Verify bucket has public read access (`allUsers:objectViewer` role)
 
 ## Project Structure (high level)
 - app/main.py — FastAPI app factory / entry

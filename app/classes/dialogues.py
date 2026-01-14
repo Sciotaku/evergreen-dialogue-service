@@ -18,6 +18,8 @@ class DialoguePage(BaseModel):
     input_type: str  # 'chips' or 'free'
     next_page: str | None = None  # For free input pages - single next destination
     chips: list[DialogueChip] = []
+    media_url: str | None = None  # URL to media file (image, video, audio)
+    media_type: str | None = None  # 'image', 'video', 'audio', or 'other'
 
 
 class DialogueStructure(BaseModel):
