@@ -1,6 +1,6 @@
 import os
 import json
-from openai import OpenAI
+from openai import AsyncOpenAI
 from typing import Any, List
 OPENAI_MODEL = "gpt-5-mini"
 # Parameters for deterministic dialogue parsing
@@ -8,15 +8,15 @@ PARSING_TEMPERATURE = 0.0  # Deterministic (0-0.2 recommended for parsing)
 MAX_COMPLETION_TOKENS = 4000  # Conservative limit for dialogue validation
 
 
-def get_openai_client() -> OpenAI:
+def get_openai_client() -> AsyncOpenAI:
     """Get or create OpenAI client with API key from environment"""
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         raise ValueError("OPENAI_API_KEY environment variable is not set")
     api_url = os.getenv("API_BASE_URL")
     if api_url:
-        return OpenAI(base_url=api_url, api_key=api_key) #using custom API base URL, like dartmouth'ss
-    return OpenAI(api_key=api_key)
+        return AsyncOpenAI(base_url=api_url, api_key=api_key) #using custom API base URL, like dartmouth'ss
+    return AsyncOpenAI(api_key=api_key)
 
 
 def get_model() -> str:
@@ -95,7 +95,7 @@ Return cleaned JSON only, no explanations."""
         last_error = None
         for model in models_to_try:
             try:
-                response = client.chat.completions.create(
+                response = await client.chat.completions.create(
                     model=model,
                     messages=[
                         {"role": "system", "content": "You are a precise JSON validator. Return valid JSON only."},

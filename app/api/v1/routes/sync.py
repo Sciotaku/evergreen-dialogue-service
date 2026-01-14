@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import Dict, List
 from collections import defaultdict
+import asyncio
 
 from app.functions.database import get_db
 from app.services.dialogue_service import DialogueService
@@ -141,7 +142,15 @@ async def sync_dialogues_from_tracker(db: Session = Depends(get_db)):
                 name_map[nname].append(dlg_dict)
         
         # Fetch dialogues from tracker with reduced parallelism for server stability
-        tracker_dialogues = fetch_csvs(max_workers=3)
+        # Use asyncio.to_thread to prevent blocking the event loop
+        loop = asyncio.get_event_loop()
+        tracker_dialogues = await loop.run_in_executor(
+            None,  # Use default executor
+            fetch_csvs,  # Function to run
+            False,  # filter_production_only
+            None,  # service_account_key
+            3  # max_workers (reduced for stability)
+        )
         
         # Process each dialogue
         results = {
