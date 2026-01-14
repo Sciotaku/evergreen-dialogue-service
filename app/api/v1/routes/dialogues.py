@@ -345,6 +345,17 @@ async def upload_page_media(
                 detail=f"Page '{page_id}' not found in dialogue. Available pages: {list(dialogue_structure.get('pages', {}).keys())}"
             )
         
+        # Check if page already has media and delete it before uploading new media
+        page = dialogue_structure['pages'][page_id]
+        old_media_url = page.get('media_url')
+        if old_media_url:
+            try:
+                print(f"Deleting old media before replacement: {old_media_url}")
+                await delete_media(old_media_url)
+            except Exception as e:
+                print(f"Warning: Failed to delete old media {old_media_url}: {str(e)}")
+                # Continue with upload even if deletion fails
+        
         # Read file data
         file_data = await file.read()
         
