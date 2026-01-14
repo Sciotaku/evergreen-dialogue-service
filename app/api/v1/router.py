@@ -5,6 +5,7 @@ from app.api.v1.routes.notifications import router as notifications_router
 from app.api.v1.routes.dialogues import router as dialogues_router
 from app.api.v1.routes.users import router as users_router
 from app.api.v1.routes.reviewers import router as reviewers_router
+from app.api.v1.routes.sync import router as sync_router
 
 router = APIRouter()
 
@@ -14,6 +15,7 @@ router.include_router(notifications_router)
 router.include_router(dialogues_router)
 router.include_router(users_router)
 router.include_router(reviewers_router)
+router.include_router(sync_router)
 
 
 @router.get("/", tags=["Base"])
