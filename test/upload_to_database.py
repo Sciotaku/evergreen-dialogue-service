@@ -1,4 +1,4 @@
-from fetch_csvs import fetch_csvs
+from app.services.fetch_csvs import fetch_csvs
 import requests
 from dotenv import load_dotenv
 import os

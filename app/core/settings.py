@@ -14,6 +14,7 @@ class Settings(BaseSettings):
 
     database_url: str
     openai_api_key: Optional[str] = None
+    ai_model_fallbacks: Optional[str] = None
 
     class Config:
         env_file = ".env"

@@ -1,7 +1,7 @@
 import os
 import json
 from openai import OpenAI
-from typing import Any
+from typing import Any, List
 OPENAI_MODEL = "gpt-5-mini"
 
 
@@ -19,6 +19,14 @@ def get_openai_client() -> OpenAI:
 def get_model() -> str:
     """Get model from environment variable or use default"""
     return os.getenv("OPENAI_MODEL", OPENAI_MODEL)
+
+
+def get_model_fallbacks() -> List[str]:
+    """Get list of fallback models from environment variable"""
+    fallbacks_str = os.getenv("AI_MODEL_FALLBACKS", "")
+    if not fallbacks_str:
+        return []
+    return [model.strip() for model in fallbacks_str.split(",") if model.strip()]
 
 # TODO: refine the dialogue to dialogue prompt & structure
 async def validate_and_clean_dialogue(raw_structure: dict) -> dict:
@@ -73,18 +81,37 @@ Return ONLY the cleaned JSON structure, no explanations."""
 
     try:
         client = get_openai_client()
-        response = client.chat.completions.create(
-            model=get_model(),
-            messages=[
-                # TODO: verify that this is optimal and/or necessary
-                {"role": "system", "content": "You are a precise JSON validator. Always return valid JSON only."},
-                {"role": "user", "content": prompt}
-            ],
-            response_format={"type": "json_object"}
-        )
+        primary_model = get_model()
+        fallback_models = get_model_fallbacks()
         
-        cleaned_structure = json.loads(response.choices[0].message.content)
-        return cleaned_structure
+        # Build model list: primary first, then fallbacks
+        models_to_try = [primary_model] + fallback_models
+        
+        last_error = None
+        for model in models_to_try:
+            try:
+                response = client.chat.completions.create(
+                    model=model,
+                    messages=[
+                        # TODO: verify that this is optimal and/or necessary
+                        {"role": "system", "content": "You are a precise JSON validator. Always return valid JSON only."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    response_format={"type": "json_object"}
+                )
+                
+                cleaned_structure = json.loads(response.choices[0].message.content)
+                return cleaned_structure
+            except Exception as model_error:
+                last_error = model_error
+                # If this isn't the last model, continue to next fallback
+                if model != models_to_try[-1]:
+                    continue
+                # If this was the last model, raise the error
+                raise
+        
+        # If we exhausted all models without success
+        raise Exception(f"All models failed. Last error: {str(last_error)}")
         
     except Exception as e:
         raise Exception(f"OpenAI validation failed: {str(e)}")
