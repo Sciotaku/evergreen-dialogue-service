@@ -3,6 +3,9 @@ import json
 from openai import OpenAI
 from typing import Any, List
 OPENAI_MODEL = "gpt-5-mini"
+# Parameters for deterministic dialogue parsing
+PARSING_TEMPERATURE = 0.0  # Deterministic (0-0.2 recommended for parsing)
+MAX_COMPLETION_TOKENS = 4000  # Conservative limit for dialogue validation
 
 
 def get_openai_client() -> OpenAI:
@@ -52,7 +55,8 @@ IMPORTANT CONTEXT: The CSV had "suggested chips" (UI text) and "next pages" (act
   a) Point to a decline/end page if one exists, OR
   b) Point to the same end page as other terminal paths
 - Some next_pages are pages in other CSVs. In those cases, the chip should have a "next_dialogue" string field that contains the dialogue filename.
-Your task:
+
+Your tasks:
 1. Ensure EVERY chip has a valid next_page that points to an existing page
 2. For chips without next_page: analyze the context and assign the most appropriate destination
 3. Clean up and format bot messages (remove extra quotes, fix minor typos)
@@ -64,20 +68,21 @@ Your task:
 CRITICAL: Return ONLY valid JSON matching this exact schema:
 {{
   "pages": {{
-    "page_id": {{
+    "PageID::intent": {{
       "bot_message": "string",
       "input_type": "chips" | "free",
       "chips": [
-        {{"label": "string", "next_page": "string"}} //and ,"next_dialogue": "string" IF it is pointing to another CSV
-      ]
+        {{"label": "string", "next_page": "string", "next_dialogue": "string (optional - used for cross-dialogue navigation only)"}}
+      ],
+      "next_page": "string (optional - used for free input types)"
     }}
   }}
 }}
 
-Raw structure to validate:
+Raw structure:
 {json.dumps(raw_structure, indent=2)}
 
-Return ONLY the cleaned JSON structure, no explanations."""
+Return cleaned JSON only, no explanations."""
 
     try:
         client = get_openai_client()
@@ -93,15 +98,17 @@ Return ONLY the cleaned JSON structure, no explanations."""
                 response = client.chat.completions.create(
                     model=model,
                     messages=[
-                        # TODO: verify that this is optimal and/or necessary
-                        {"role": "system", "content": "You are a precise JSON validator. Always return valid JSON only."},
+                        {"role": "system", "content": "You are a precise JSON validator. Return valid JSON only."},
                         {"role": "user", "content": prompt}
                     ],
-                    response_format={"type": "json_object"}
+                    response_format={"type": "json_object"},
+                    temperature=PARSING_TEMPERATURE,
+                    max_tokens=MAX_COMPLETION_TOKENS
                 )
                 
                 cleaned_structure = json.loads(response.choices[0].message.content)
                 return cleaned_structure
+                
             except Exception as model_error:
                 last_error = model_error
                 # If this isn't the last model, continue to next fallback
