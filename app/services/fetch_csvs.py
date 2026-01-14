@@ -540,8 +540,15 @@ def _process_single_spreadsheet(args):
     _thread_safe_print_with_progress(total_spreadsheets, output_lines)
     return dialogues, failed_items
 
-def _process_tracker_and_download_sheets(tracker_data, filter_production_only=True, private_key_override=None):
-    """Process tracker and download sheets using batched group-by-spreadsheet strategy."""
+def _process_tracker_and_download_sheets(tracker_data, filter_production_only=True, private_key_override=None, max_workers=None):
+    """Process tracker and download sheets using batched group-by-spreadsheet strategy.
+    
+    Args:
+        tracker_data: Raw tracker spreadsheet bytes
+        filter_production_only: If True, only process items marked for production
+        private_key_override: Optional Google service account private key
+        max_workers: Optional maximum number of concurrent download workers (default: MAX_DOWNLOAD_WORKERS)
+    """
     print("="*70)
     print("Google Sheets Production Export Tool (Batched Strategy)")
     print("="*70 + "\n")
@@ -606,7 +613,8 @@ def _process_tracker_and_download_sheets(tracker_data, filter_production_only=Tr
         return []
     
     # 6. Download and process each spreadsheet (with threading)
-    print(f"{'='*70}\n📥 Downloading {len(groups)} spreadsheets (threaded, max {MAX_DOWNLOAD_WORKERS} workers)...\n{'='*70}\n")
+    workers = max_workers if max_workers is not None else MAX_DOWNLOAD_WORKERS
+    print(f"{'='*70}\n📥 Downloading {len(groups)} spreadsheets (threaded, max {workers} workers)...\n{'='*70}\n")
     
     dialogues = []
     failed_items = []
@@ -625,7 +633,7 @@ def _process_tracker_and_download_sheets(tracker_data, filter_production_only=Tr
     ]
     
     # Execute downloads in parallel
-    with ThreadPoolExecutor(max_workers=MAX_DOWNLOAD_WORKERS) as executor:
+    with ThreadPoolExecutor(max_workers=workers) as executor:
         futures = {executor.submit(_process_single_spreadsheet, task): task[0] for task in tasks}
         
         for future in as_completed(futures):
@@ -649,7 +657,7 @@ def _process_tracker_and_download_sheets(tracker_data, filter_production_only=Tr
     
     return dialogues
 
-def fetch_csvs(filter_production_only=False, service_account_key=None) -> list:
+def fetch_csvs(filter_production_only=False, service_account_key=None, max_workers=None) -> list:
     """Main interface to fetch all production CSVs.
 
     Args:
@@ -658,6 +666,9 @@ def fetch_csvs(filter_production_only=False, service_account_key=None) -> list:
         service_account_key: Optional service account private key string. If provided,
                              this key will be used instead of reading GOOGLE_PRIVATE_KEY
                              from the environment/.env.
+        max_workers: Optional maximum number of concurrent download workers. 
+                    Defaults to MAX_DOWNLOAD_WORKERS (20). Use lower values (e.g., 3)
+                    for resource-constrained environments like Render.
     Returns:
         list: Array of dialogue dicts with metadata and CSV content
     """
@@ -665,7 +676,7 @@ def fetch_csvs(filter_production_only=False, service_account_key=None) -> list:
     if tracker_bytes is None:
         print("❌ Aborting due to tracker download failure.")
         return []
-    return _process_tracker_and_download_sheets(tracker_bytes, filter_production_only, service_account_key)
+    return _process_tracker_and_download_sheets(tracker_bytes, filter_production_only, service_account_key, max_workers)
 
 def main():
     print("\n📋 REQUIREMENTS:")

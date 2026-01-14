@@ -140,8 +140,8 @@ async def sync_dialogues_from_tracker(db: Session = Depends(get_db)):
             if nname:
                 name_map[nname].append(dlg_dict)
         
-        # Fetch dialogues from tracker
-        tracker_dialogues = fetch_csvs()
+        # Fetch dialogues from tracker with reduced parallelism for server stability
+        tracker_dialogues = fetch_csvs(max_workers=3)
         
         # Process each dialogue
         results = {
