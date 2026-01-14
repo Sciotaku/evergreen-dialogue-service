@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from typing import List, Optional
@@ -228,6 +228,9 @@ class DialogueService:
                 dialogue.due_date_for_edits = datetime.fromisoformat(dialogue_data.due_date_for_edits).date()
             except:
                 pass
+        
+        # Set updated_at timestamp
+        dialogue.updated_at = datetime.now(timezone.utc)
         
         try:
             db.commit()

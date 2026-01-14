@@ -1,4 +1,5 @@
-from sqlalchemy import Column, String, Boolean, Date, Text, JSON, Integer
+from sqlalchemy import Column, String, Boolean, Date, Text, JSON, Integer, DateTime
+from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import UUID
 from app.functions.database import Base
 import uuid
@@ -37,6 +38,10 @@ class Dialogue(Base):
     
     # Production status - maps to your 4 statuses
     production_status = Column(String)  # "No", "In Production", "Needs to be put into production", "Changes needed by CC"
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
     # Notes
     notes = Column(Text)  # General Notes

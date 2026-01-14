@@ -65,6 +65,8 @@ class DialogueResponse(BaseModel):
     second_review: str | None = None
     production_status: str | None = None
     notes: str | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
     
     class Config:
         from_attributes = True
