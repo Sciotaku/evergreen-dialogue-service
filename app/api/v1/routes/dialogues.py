@@ -4,8 +4,10 @@ from sqlalchemy.orm import Session
 import json
 
 from app.classes.dialogues import DialogueCreate, DialogueResponse, DialogueListResponse
+from app.classes.edit_logs import EditLogResponse, EditLogDetailResponse
 from app.functions.database import get_db
 from app.services.dialogue_service import DialogueService
+from app.services.edit_log_service import EditLogService
 from app.services.user_service import UserService
 from app.middleware.firebase_auth import get_current_user
 from app.integrations.google_cloud_storage import upload_media, delete_media, delete_page_media
@@ -211,6 +213,7 @@ async def list_dialogues(
 async def update_dialogue(
     dialogue_id: str,
     dialogue: DialogueCreate,
+    current_user_data: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
@@ -230,7 +233,18 @@ async def update_dialogue(
         500: If update fails
     """
     try:
-        updated_dialogue = await DialogueService.update_dialogue(dialogue_id, dialogue, db)
+        # Pass user context for edit logging
+        user_context = {
+            'firebase_uid': current_user_data.get('firebase_uid'),
+            'email': current_user_data.get('email')
+        }
+        
+        updated_dialogue = await DialogueService.update_dialogue(
+            dialogue_id, 
+            dialogue, 
+            db,
+            user_context=user_context
+        )
         
         if not updated_dialogue:
             raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
@@ -498,4 +512,57 @@ async def delete_page_media_endpoint(
     except Exception as e:
         print(f"Error deleting media: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to delete media: {str(e)}")
+
+
+# ============================================================================
+# EDIT HISTORY / LOGS
+# ============================================================================
+
+@router.get("/{dialogue_id}/edit-history", response_model=List[EditLogResponse])
+async def get_dialogue_edit_history(
+    dialogue_id: str,
+    limit: Optional[int] = Query(50, description="Maximum number of logs to return", ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user_data: dict = Depends(get_current_user)
+):
+    """
+    Get edit history for a dialogue.
+    
+    Returns a list of edit log entries showing who edited the dialogue and when.
+    
+    Args:
+        dialogue_id: UUID of the dialogue
+        limit: Maximum number of logs to return (default 50, max 100)
+        
+    Returns:
+        List of edit log entries, newest first
+        
+    Raises:
+        404: If dialogue not found
+        422: If limit is out of valid range (1-100)
+    """
+    # Verify dialogue exists
+    dialogue = DialogueService.get_dialogue(dialogue_id, db)
+    if not dialogue:
+        raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
+    
+    try:
+        logs = EditLogService.get_dialogue_edit_history(db, dialogue_id, limit)
+        
+        return [
+            EditLogResponse(
+                log_id=str(log.log_id),
+                dialogue_id=str(log.dialogue_id),
+                user_uid=log.user_uid,
+                user_email=log.user_email,
+                action=log.action,
+                changes_summary=log.changes_summary,
+                created_at=log.created_at
+            )
+            for log in logs
+        ]
+    except Exception as e:
+        print(f"Error fetching edit history: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to fetch edit history: {str(e)}")
+
 

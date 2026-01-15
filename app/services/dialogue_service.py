@@ -1,12 +1,15 @@
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from typing import List, Optional
+from typing import List, Optional, Dict
 import uuid
+import json
+import copy
 
 from app.models.dialogue import Dialogue
 from app.classes.dialogues import DialogueCreate, DialogueResponse
 from app.functions.dialogue_parser import parse_dialogue_data
+from app.services.edit_log_service import EditLogService
 
 
 class DialogueService:
@@ -170,7 +173,8 @@ class DialogueService:
     async def update_dialogue(
         dialogue_id: str,
         dialogue_data: DialogueCreate,
-        db: Session
+        db: Session,
+        user_context: Optional[Dict] = None
     ) -> Optional[Dialogue]:
         """
         Update an existing dialogue
@@ -179,24 +183,31 @@ class DialogueService:
             dialogue_id: UUID of dialogue to update
             dialogue_data: New dialogue data
             db: Database session
+            user_context: Optional dict with 'firebase_uid' and 'email' for edit logging
         """
         dialogue = DialogueService.get_dialogue(dialogue_id, db)
         if not dialogue:
             return None
+        
+        # Capture old dialogue_json for edit logging
+        # Use deepcopy to avoid shallow copy issues where both variables reference the same object
+        old_dialogue_json = copy.deepcopy(dialogue.dialogue_json) if dialogue.dialogue_json else None
+        new_dialogue_json = old_dialogue_json  # Default to no change
         
         # Re-parse the CSV if it changed
         if dialogue_data.dialogue_sheet != dialogue.dialogue_sheet:
             try:
                 parsed_json = await parse_dialogue_data(dialogue_data.dialogue_sheet)
                 dialogue.dialogue_json = parsed_json
+                new_dialogue_json = parsed_json
             except Exception as e:
                 raise Exception(f"Failed to parse updated dialogue CSV: {str(e)}")
         # If dialogue_json is provided directly (from frontend edits), use it
         elif dialogue_data.dialogue_json:
             try:
-                import json
                 # Parse the stringified JSON from the frontend
                 dialogue.dialogue_json = json.loads(dialogue_data.dialogue_json)
+                new_dialogue_json = dialogue.dialogue_json
             except Exception as e:
                 raise Exception(f"Failed to parse dialogue_json: {str(e)}")
         
@@ -239,6 +250,34 @@ class DialogueService:
         try:
             db.commit()
             db.refresh(dialogue)
+            
+            # Log the edit if dialogue_json changed and user_context is provided
+            # Note: Logging happens in a separate transaction AFTER dialogue commit
+            # This ensures dialogue updates always succeed even if logging fails
+            # Trade-off: Audit log may be incomplete if logging fails (not atomic)
+            if user_context:
+                old_json_str = json.dumps(old_dialogue_json, sort_keys=True) if old_dialogue_json else None
+                new_json_str = json.dumps(new_dialogue_json, sort_keys=True) if new_dialogue_json else None
+                
+                if old_json_str != new_json_str:
+                    try:
+                        EditLogService.log_dialogue_edit(
+                            db=db,
+                            dialogue_id=str(dialogue_id),
+                            user_uid=user_context.get('firebase_uid', 'unknown'),
+                            user_email=user_context.get('email'),
+                            action='update',
+                            old_dialogue_json=old_dialogue_json,
+                            new_dialogue_json=new_dialogue_json
+                        )
+                        # Commit the log entry in a separate transaction
+                        db.commit()
+                    except Exception as log_error:
+                        # Log failure doesn't affect dialogue (already committed above)
+                        # Rollback to clean up the failed log transaction and reset session state
+                        db.rollback()
+                        print(f"Warning: Failed to log edit: {str(log_error)}")
+            
             return dialogue
         except Exception as e:
             db.rollback()
