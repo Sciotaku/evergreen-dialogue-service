@@ -46,13 +46,6 @@ class DialogueService:
             raise Exception(f"Failed to parse dialogue CSV: {str(e)}")
         
         # Convert date strings to date objects
-        date_added = None
-        if dialogue_data.date_added:
-            try:
-                date_added = datetime.fromisoformat(dialogue_data.date_added).date()
-            except:
-                pass
-        
         date_of_review = None
         if dialogue_data.date_of_most_recent_review:
             try:
@@ -231,12 +224,6 @@ class DialogueService:
         dialogue.notes = dialogue_data.notes
         
         # Update dates if provided
-        if dialogue_data.date_added:
-            try:
-                dialogue.date_added = datetime.fromisoformat(dialogue_data.date_added).date()
-            except:
-                pass
-        
         if dialogue_data.date_of_most_recent_review:
             try:
                 dialogue.date_of_most_recent_review = datetime.fromisoformat(dialogue_data.date_of_most_recent_review).date()

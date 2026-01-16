@@ -133,7 +133,7 @@ async def sync_dialogues_from_tracker(db: Session = Depends(get_db)):
                 "dialogue_id": did,
                 "name": dlg.name,
                 "dialogue_sheet": dlg.dialogue_sheet,
-                "date_added": dlg.date_added.isoformat() if dlg.date_added else None,
+                "created_at": dlg.created_at.isoformat() if dlg.created_at else None,
             }
             
             if did:
