@@ -67,6 +67,7 @@ Your tasks:
 
 CRITICAL: Return ONLY valid JSON matching this exact schema:
 {{
+  "start_page": "string (required - the page_id of the entry/first page)",
   "pages": {{
     "page_id": {{
       "bot_message": "string",

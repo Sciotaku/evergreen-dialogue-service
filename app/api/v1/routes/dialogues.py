@@ -598,6 +598,17 @@ async def restore_dialogue_from_log(
             detail="Cannot restore: log entry has no dialogue state saved"
         )
     
+    # CRITICAL FIX: Ensure start_page is preserved or set
+    # PostgreSQL JSONB doesn't preserve key order, so we need explicit start_page
+    if isinstance(restored_json, dict) and "pages" in restored_json:
+        if "start_page" not in restored_json or not restored_json["start_page"]:
+            # Set start_page to first key in pages as fallback
+            pages = restored_json.get("pages", {})
+            if pages:
+                first_page_key = next(iter(pages.keys()))
+                restored_json["start_page"] = first_page_key
+                print(f"[Restore] Added missing start_page: {first_page_key}")
+    
     try:
         # Prepare user context for logging
         user_context = {

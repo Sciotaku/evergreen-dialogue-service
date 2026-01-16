@@ -109,6 +109,13 @@ async def parse_dialogue_data(dialogue: str) -> dict:
         
         validated_pages = cleaned_structure["pages"]
         
+        # CRITICAL: Explicitly capture the start page (first page in the dialogue)
+        # This prevents issues with JSON key ordering when storing/retrieving from PostgreSQL JSONB
+        if validated_pages and not cleaned_structure.get("start_page"):
+            first_page_key = next(iter(validated_pages.keys()))
+            cleaned_structure["start_page"] = first_page_key
+            print(f"[Parser] Set start_page to: {first_page_key}")
+        
         # Validate all next_page references exist and are present
         all_page_ids = set(validated_pages.keys())
         for page_id, page_data in validated_pages.items():
