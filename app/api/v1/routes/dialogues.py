@@ -52,6 +52,46 @@ def require_admin(current_user_data: dict = Depends(get_current_user), db: Sessi
     return user
 
 
+# ============================================================================
+# HELPER FUNCTIONS
+# ============================================================================
+
+def dialogue_to_response(dialogue) -> DialogueResponse:
+    """
+    Convert a Dialogue database model to a DialogueResponse.
+    
+    This helper eliminates code duplication across endpoints that return dialogues.
+    Handles conversion of UUID to string and date objects to ISO format strings.
+    
+    Args:
+        dialogue: Dialogue database model instance
+        
+    Returns:
+        DialogueResponse with properly formatted fields
+    """
+    return DialogueResponse(
+        dialogue_id=str(dialogue.dialogue_id),
+        name=dialogue.name,
+        topic=dialogue.topic,
+        author_name=dialogue.author_name,
+        dialogue_sheet=dialogue.dialogue_sheet,
+        dialogue_json=dialogue.dialogue_json,
+        date_added=dialogue.date_added.isoformat() if dialogue.date_added else None,
+        meets_basic_requirements=dialogue.meets_basic_requirements,
+        reviewed_status=dialogue.reviewed_status,
+        date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
+        review_comments=dialogue.review_comments,
+        project_assistant_making_edits=dialogue.project_assistant_making_edits,
+        due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
+        changes_made=dialogue.changes_made,
+        second_review=dialogue.second_review,
+        production_status=dialogue.production_status,
+        notes=dialogue.notes,
+        created_at=dialogue.created_at,
+        updated_at=dialogue.updated_at
+    )
+
+
 @router.post("", response_model=DialogueResponse, status_code=201)
 async def create_dialogue(dialogue: DialogueCreate, db: Session = Depends(get_db)): # TODO: add auth protection once all dialogues are uploaded
     """
@@ -72,31 +112,7 @@ async def create_dialogue(dialogue: DialogueCreate, db: Session = Depends(get_db
     """
     try:
         created_dialogue = await DialogueService.create_dialogue(dialogue, db)
-        
-        # Convert to response model
-        response = DialogueResponse(
-            dialogue_id=str(created_dialogue.dialogue_id),
-            name=created_dialogue.name,
-            topic=created_dialogue.topic,
-            author_name=created_dialogue.author_name,
-            dialogue_sheet=created_dialogue.dialogue_sheet,
-            dialogue_json=created_dialogue.dialogue_json,
-            date_added=created_dialogue.date_added.isoformat() if created_dialogue.date_added else None,
-            meets_basic_requirements=created_dialogue.meets_basic_requirements,
-            reviewed_status=created_dialogue.reviewed_status,
-            date_of_most_recent_review=created_dialogue.date_of_most_recent_review.isoformat() if created_dialogue.date_of_most_recent_review else None,
-            review_comments=created_dialogue.review_comments,
-            project_assistant_making_edits=created_dialogue.project_assistant_making_edits,
-            due_date_for_edits=created_dialogue.due_date_for_edits.isoformat() if created_dialogue.due_date_for_edits else None,
-            changes_made=created_dialogue.changes_made,
-            second_review=created_dialogue.second_review,
-            production_status=created_dialogue.production_status,
-            notes=created_dialogue.notes,
-            created_at=created_dialogue.created_at,
-            updated_at=created_dialogue.updated_at
-        )
-        
-        return response
+        return dialogue_to_response(created_dialogue)
         
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -131,27 +147,7 @@ async def get_dialogue(
     if not dialogue:
         raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
     
-    return DialogueResponse(
-        dialogue_id=str(dialogue.dialogue_id),
-        name=dialogue.name,
-        topic=dialogue.topic,
-        author_name=dialogue.author_name,
-        dialogue_sheet=dialogue.dialogue_sheet,
-        dialogue_json=dialogue.dialogue_json,
-        date_added=dialogue.date_added.isoformat() if dialogue.date_added else None,
-        meets_basic_requirements=dialogue.meets_basic_requirements,
-        reviewed_status=dialogue.reviewed_status,
-        date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
-        review_comments=dialogue.review_comments,
-        project_assistant_making_edits=dialogue.project_assistant_making_edits,
-        due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
-        changes_made=dialogue.changes_made,
-        second_review=dialogue.second_review,
-        production_status=dialogue.production_status,
-        notes=dialogue.notes,
-        created_at=dialogue.created_at,
-        updated_at=dialogue.updated_at
-    )
+    return dialogue_to_response(dialogue)
 
 
 @router.get("", response_model=DialogueListResponse, dependencies=[Depends(require_admin_or_collaborator)])
@@ -196,27 +192,12 @@ async def list_dialogues(
     
     response_list = []
     for dialogue in dialogues:
-        response_list.append(DialogueResponse(
-            dialogue_id=str(dialogue.dialogue_id),
-            name=dialogue.name,
-            topic=dialogue.topic,
-            author_name=dialogue.author_name,
-            dialogue_sheet=None if light else dialogue.dialogue_sheet,
-            dialogue_json=None if light else dialogue.dialogue_json,
-            date_added=dialogue.date_added.isoformat() if dialogue.date_added else None,
-            meets_basic_requirements=dialogue.meets_basic_requirements,
-            reviewed_status=dialogue.reviewed_status,
-            date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
-            review_comments=dialogue.review_comments,
-            project_assistant_making_edits=dialogue.project_assistant_making_edits,
-            due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
-            changes_made=dialogue.changes_made,
-            second_review=dialogue.second_review,
-            production_status=dialogue.production_status,
-            notes=dialogue.notes,
-            created_at=dialogue.created_at,
-            updated_at=dialogue.updated_at
-        ))
+        response = dialogue_to_response(dialogue)
+        # Handle light mode by nullifying heavy fields
+        if light:
+            response.dialogue_sheet = None
+            response.dialogue_json = None
+        response_list.append(response)
     
     return DialogueListResponse(
         dialogues=response_list,
@@ -266,27 +247,7 @@ async def update_dialogue(
         if not updated_dialogue:
             raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
         
-        return DialogueResponse(
-            dialogue_id=str(updated_dialogue.dialogue_id),
-            name=updated_dialogue.name,
-            topic=updated_dialogue.topic,
-            author_name=updated_dialogue.author_name,
-            dialogue_sheet=updated_dialogue.dialogue_sheet,
-            dialogue_json=updated_dialogue.dialogue_json,
-            date_added=updated_dialogue.date_added.isoformat() if updated_dialogue.date_added else None,
-            meets_basic_requirements=updated_dialogue.meets_basic_requirements,
-            reviewed_status=updated_dialogue.reviewed_status,
-            date_of_most_recent_review=updated_dialogue.date_of_most_recent_review.isoformat() if updated_dialogue.date_of_most_recent_review else None,
-            review_comments=updated_dialogue.review_comments,
-            project_assistant_making_edits=updated_dialogue.project_assistant_making_edits,
-            due_date_for_edits=updated_dialogue.due_date_for_edits.isoformat() if updated_dialogue.due_date_for_edits else None,
-            changes_made=updated_dialogue.changes_made,
-            second_review=updated_dialogue.second_review,
-            production_status=updated_dialogue.production_status,
-            notes=updated_dialogue.notes,
-            created_at=updated_dialogue.created_at,
-            updated_at=updated_dialogue.updated_at
-        )
+        return dialogue_to_response(updated_dialogue)
         
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -678,11 +639,13 @@ async def restore_dialogue_from_log(
             changes_summary=f"Restored to version from {restored_timestamp}"
         )
         
-        return updated_dialogue
+        if not updated_dialogue:
+            raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
+        
+        return dialogue_to_response(updated_dialogue)
         
     except HTTPException:
         raise
     except Exception as e:
         print(f"Error restoring dialogue: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to restore dialogue: {str(e)}")
-
