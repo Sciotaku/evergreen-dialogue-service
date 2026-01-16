@@ -21,9 +21,6 @@ class Dialogue(Base):
     dialogue_sheet = Column(Text)  # Original CSV string (from Dialogue Sheet link content)
     dialogue_json = Column(JSON)  # Parsed dialogue structure
     
-    # Dates
-    date_added = Column(Date)  # Date Added
-    
     # Review and approval workflow
     meets_basic_requirements = Column(String)  # "Yes", "No"
     reviewed_status = Column(String)  # "Yes (1)", "Needs Review", etc.
