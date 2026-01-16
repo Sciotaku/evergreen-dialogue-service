@@ -75,8 +75,9 @@ class DialogueService:
             author_name=dialogue_data.author_name,
             dialogue_sheet=dialogue_data.dialogue_sheet,
             dialogue_json=parsed_json,
-            date_added=date_added,
-            meets_basic_requirements=dialogue_data.meets_basic_requirements,
+            intervention_categories=dialogue_data.intervention_categories,
+            relevance_description=dialogue_data.relevance_description,
+            is_finalized=dialogue_data.is_finalized,
             reviewed_status=dialogue_data.reviewed_status,
             date_of_most_recent_review=date_of_review,
             review_comments=dialogue_data.review_comments,
@@ -218,7 +219,9 @@ class DialogueService:
         dialogue.topic = dialogue_data.topic
         dialogue.author_name = dialogue_data.author_name
         dialogue.dialogue_sheet = dialogue_data.dialogue_sheet
-        dialogue.meets_basic_requirements = dialogue_data.meets_basic_requirements
+        dialogue.intervention_categories = dialogue_data.intervention_categories
+        dialogue.relevance_description = dialogue_data.relevance_description
+        dialogue.is_finalized = dialogue_data.is_finalized
         dialogue.reviewed_status = dialogue_data.reviewed_status
         dialogue.review_comments = dialogue_data.review_comments
         dialogue.project_assistant_making_edits = dialogue_data.project_assistant_making_edits

@@ -36,7 +36,13 @@ class DialogueCreate(BaseModel):
     author_name: str | None = None
     dialogue_sheet: str  # Raw CSV data as string
     dialogue_json: str | None = None  # Parsed dialogue stringified in JSON format (important: fastapi has problems with dict fields in request bodies)
-    meets_basic_requirements: str | None = None
+    
+    # Intervention metadata for AI serving
+    intervention_categories: list[str] | None = None
+    relevance_description: str | None = None
+    
+    # Review workflow
+    is_finalized: str | None = None
     reviewed_status: str | None = None
     date_of_most_recent_review: str | None = None
     review_comments: str | None = None
@@ -56,7 +62,13 @@ class DialogueResponse(BaseModel):
     author_name: str | None = None
     dialogue_sheet: str | None = None  # Raw CSV data as string
     dialogue_json: dict | None = None  # Parsed dialogue in JSON format
-    meets_basic_requirements: str | None = None
+    
+    # Intervention metadata for AI serving
+    intervention_categories: list[str] | None = None
+    relevance_description: str | None = None
+    
+    # Review workflow
+    is_finalized: str | None = None
     reviewed_status: str | None = None
     date_of_most_recent_review: str | None = None
     review_comments: str | None = None

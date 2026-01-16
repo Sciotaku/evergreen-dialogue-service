@@ -21,8 +21,12 @@ class Dialogue(Base):
     dialogue_sheet = Column(Text)  # Original CSV string (from Dialogue Sheet link content)
     dialogue_json = Column(JSON)  # Parsed dialogue structure
     
+    # Intervention metadata for AI serving
+    intervention_categories = Column(JSON)  # Array of category tags for categorizing interventions
+    relevance_description = Column(Text)  # Description of when this intervention is relevant
+    
     # Review and approval workflow
-    meets_basic_requirements = Column(String)  # "Yes", "No"
+    is_finalized = Column(String)  # "Yes", "No" - replaces meets_basic_requirements
     reviewed_status = Column(String)  # "Yes (1)", "Needs Review", etc.
     date_of_most_recent_review = Column(Date)  # Date of Most Recent Review
     review_comments = Column(Text)  # Review Comments
