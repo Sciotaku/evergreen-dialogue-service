@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends, Query, UploadFile, File, Form
 from typing import List, Optional
 from sqlalchemy.orm import Session
+from datetime import datetime
 import json
 
 from app.classes.dialogues import DialogueCreate, DialogueResponse, DialogueListResponse
@@ -30,6 +31,22 @@ def require_admin_or_collaborator(current_user_data: dict = Depends(get_current_
         raise HTTPException(
             status_code=403,
             detail="Admin or collaborator access required to manage dialogues"
+        )
+    
+    return user
+
+
+def require_admin(current_user_data: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Dependency to require admin role only"""
+    user = UserService.get_user_by_uid(db, current_user_data['firebase_uid'])
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.role != 'admin':
+        raise HTTPException(
+            status_code=403,
+            detail="Admin access required"
         )
     
     return user
@@ -565,4 +582,106 @@ async def get_dialogue_edit_history(
         print(f"Error fetching edit history: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to fetch edit history: {str(e)}")
 
+
+@router.post("/{dialogue_id}/restore/{log_id}", response_model=DialogueResponse, dependencies=[Depends(require_admin)])
+async def restore_dialogue_from_log(
+    dialogue_id: str,
+    log_id: str,
+    db: Session = Depends(get_db),
+    current_user_data: dict = Depends(get_current_user)
+):
+    """
+    Restore a dialogue to a previous version from edit history.
+    **Admin only** - This action will revert the dialogue to an older state.
+    
+    The restoration creates a new edit log entry tracking that the dialogue
+    was restored and to which version.
+    
+    Args:
+        dialogue_id: UUID of the dialogue to restore
+        log_id: UUID of the log entry containing the version to restore
+        
+    Returns:
+        Updated dialogue with restored content
+        
+    Raises:
+        403: If user is not an admin
+        404: If dialogue or log entry not found
+        400: If log entry doesn't match the dialogue
+    """
+    # Verify dialogue exists
+    dialogue = DialogueService.get_dialogue(dialogue_id, db)
+    if not dialogue:
+        raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
+    
+    # Get the log entry
+    log_entry = EditLogService.get_log_by_id(db, log_id)
+    if not log_entry:
+        raise HTTPException(status_code=404, detail=f"Log entry with ID {log_id} not found")
+    
+    # Verify the log belongs to this dialogue
+    if str(log_entry.dialogue_id) != dialogue_id:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Log entry {log_id} does not belong to dialogue {dialogue_id}"
+        )
+    
+    # Get the dialogue_json to restore (use old_dialogue_json from the log)
+    # This represents the state BEFORE the logged change
+    restored_json = log_entry.old_dialogue_json
+    
+    if restored_json is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot restore: log entry has no previous state (might be initial creation)"
+        )
+    
+    try:
+        # Prepare user context for logging
+        user_context = {
+            'firebase_uid': current_user_data.get('firebase_uid'),
+            'email': current_user_data.get('email')
+        }
+        
+        # Create a human-readable timestamp for the restored version
+        restored_timestamp = log_entry.created_at.strftime("%Y-%m-%d %H:%M:%S UTC")
+        
+        # Construct DialogueCreate object with restored JSON
+        # Keep all other fields from current dialogue unchanged
+        update_data = DialogueCreate(
+            dialogue_id=dialogue_id,
+            name=dialogue.name,
+            topic=dialogue.topic,
+            author_name=dialogue.author_name,
+            dialogue_sheet=dialogue.dialogue_sheet or "",
+            dialogue_json=json.dumps(restored_json),  # Stringify the restored JSON
+            date_added=dialogue.date_added.isoformat() if dialogue.date_added else None,
+            meets_basic_requirements=dialogue.meets_basic_requirements,
+            reviewed_status=dialogue.reviewed_status,
+            date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
+            review_comments=dialogue.review_comments,
+            project_assistant_making_edits=dialogue.project_assistant_making_edits,
+            due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
+            changes_made=dialogue.changes_made,
+            second_review=dialogue.second_review,
+            production_status=dialogue.production_status,
+            notes=dialogue.notes
+        )
+        
+        # Update dialogue and log the restoration
+        updated_dialogue = await DialogueService.update_dialogue(
+            dialogue_id,
+            update_data,
+            db,
+            user_context=user_context,
+            changes_summary=f"Restored to version from {restored_timestamp}"
+        )
+        
+        return updated_dialogue
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error restoring dialogue: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to restore dialogue: {str(e)}")
 

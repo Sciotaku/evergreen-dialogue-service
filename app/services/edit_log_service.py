@@ -104,6 +104,26 @@ class EditLogService:
         return query.all()
     
     @staticmethod
+    def get_log_by_id(
+        db: Session,
+        log_id: str
+    ) -> Optional[DialogueEditLog]:
+        """
+        Retrieve a specific edit log entry by its ID.
+        Used for restoring dialogues to previous versions.
+        
+        Args:
+            db: Database session
+            log_id: UUID of the log entry
+            
+        Returns:
+            DialogueEditLog entry or None if not found
+        """
+        return db.query(DialogueEditLog).filter(
+            DialogueEditLog.log_id == log_id
+        ).first()
+    
+    @staticmethod
     def _generate_changes_summary(
         old_json: Optional[dict],
         new_json: Optional[dict]

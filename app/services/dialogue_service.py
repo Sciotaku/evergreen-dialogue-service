@@ -174,7 +174,8 @@ class DialogueService:
         dialogue_id: str,
         dialogue_data: DialogueCreate,
         db: Session,
-        user_context: Optional[Dict] = None
+        user_context: Optional[Dict] = None,
+        changes_summary: Optional[str] = None
     ) -> Optional[Dialogue]:
         """
         Update an existing dialogue
@@ -184,6 +185,7 @@ class DialogueService:
             dialogue_data: New dialogue data
             db: Database session
             user_context: Optional dict with 'firebase_uid' and 'email' for edit logging
+            changes_summary: Optional custom summary for the edit log (auto-generated if not provided)
         """
         dialogue = DialogueService.get_dialogue(dialogue_id, db)
         if not dialogue:
@@ -268,7 +270,8 @@ class DialogueService:
                             user_email=user_context.get('email'),
                             action='update',
                             old_dialogue_json=old_dialogue_json,
-                            new_dialogue_json=new_dialogue_json
+                            new_dialogue_json=new_dialogue_json,
+                            changes_summary=changes_summary  # Pass through custom summary if provided
                         )
                         # Commit the log entry in a separate transaction
                         db.commit()
