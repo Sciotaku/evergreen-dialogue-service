@@ -626,14 +626,15 @@ async def restore_dialogue_from_log(
             detail=f"Log entry {log_id} does not belong to dialogue {dialogue_id}"
         )
     
-    # Get the dialogue_json to restore (use old_dialogue_json from the log)
-    # This represents the state BEFORE the logged change
-    restored_json = log_entry.old_dialogue_json
+    # Get the dialogue_json to restore (use new_dialogue_json from the log)
+    # This represents the state AT the time of this log entry
+    # When users select a version to restore, they expect to get the state shown in that version
+    restored_json = log_entry.new_dialogue_json
     
     if restored_json is None:
         raise HTTPException(
             status_code=400,
-            detail="Cannot restore: log entry has no previous state (might be initial creation)"
+            detail="Cannot restore: log entry has no dialogue state saved"
         )
     
     try:
