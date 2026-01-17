@@ -6,8 +6,10 @@ import json
 
 from app.classes.dialogues import DialogueCreate, DialogueResponse, DialogueListResponse
 from app.classes.edit_logs import EditLogResponse, EditLogDetailResponse
+from app.classes.dialogue_reviews import DialogueReviewCreate, DialogueReviewResponse, DialogueReviewStatsResponse
 from app.functions.database import get_db
 from app.services.dialogue_service import DialogueService
+from app.services.dialogue_review_service import DialogueReviewService
 from app.services.edit_log_service import EditLogService
 from app.services.user_service import UserService
 from app.middleware.firebase_auth import get_current_user
@@ -56,19 +58,32 @@ def require_admin(current_user_data: dict = Depends(get_current_user), db: Sessi
 # HELPER FUNCTIONS
 # ============================================================================
 
-def dialogue_to_response(dialogue) -> DialogueResponse:
+def dialogue_to_response(dialogue, db: Session = None) -> DialogueResponse:
     """
     Convert a Dialogue database model to a DialogueResponse.
     
     This helper eliminates code duplication across endpoints that return dialogues.
     Handles conversion of UUID to string and date objects to ISO format strings.
+    Optionally includes review statistics if db session is provided.
     
     Args:
         dialogue: Dialogue database model instance
+        db: Optional database session for fetching review stats
         
     Returns:
         DialogueResponse with properly formatted fields
     """
+    # Get review stats if db session provided
+    review_count = 0
+    average_rating = None
+    if db:
+        try:
+            stats = DialogueReviewService.get_review_stats(db, str(dialogue.dialogue_id))
+            review_count = stats['count']
+            average_rating = stats['average']
+        except Exception as e:
+            print(f"Warning: Could not fetch review stats for dialogue {dialogue.dialogue_id}: {e}")
+    
     return DialogueResponse(
         dialogue_id=str(dialogue.dialogue_id),
         name=dialogue.name,
@@ -89,7 +104,9 @@ def dialogue_to_response(dialogue) -> DialogueResponse:
         production_status=dialogue.production_status,
         notes=dialogue.notes,
         created_at=dialogue.created_at,
-        updated_at=dialogue.updated_at
+        updated_at=dialogue.updated_at,
+        review_count=review_count,
+        average_rating=average_rating
     )
 
 
@@ -113,7 +130,7 @@ async def create_dialogue(dialogue: DialogueCreate, db: Session = Depends(get_db
     """
     try:
         created_dialogue = await DialogueService.create_dialogue(dialogue, db)
-        return dialogue_to_response(created_dialogue)
+        return dialogue_to_response(created_dialogue, db)
         
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -148,7 +165,7 @@ async def get_dialogue(
     if not dialogue:
         raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
     
-    return dialogue_to_response(dialogue)
+    return dialogue_to_response(dialogue, db)
 
 
 @router.get("", response_model=DialogueListResponse, dependencies=[Depends(require_admin_or_collaborator)])
@@ -193,7 +210,7 @@ async def list_dialogues(
     
     response_list = []
     for dialogue in dialogues:
-        response = dialogue_to_response(dialogue)
+        response = dialogue_to_response(dialogue, db)
         # Handle light mode by nullifying heavy fields
         if light:
             response.dialogue_sheet = None
@@ -248,7 +265,7 @@ async def update_dialogue(
         if not updated_dialogue:
             raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
         
-        return dialogue_to_response(updated_dialogue)
+        return dialogue_to_response(updated_dialogue, db)
         
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -657,10 +674,154 @@ async def restore_dialogue_from_log(
         if not updated_dialogue:
             raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
         
-        return dialogue_to_response(updated_dialogue)
+        return dialogue_to_response(updated_dialogue, db)
         
     except HTTPException:
         raise
     except Exception as e:
         print(f"Error restoring dialogue: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to restore dialogue: {str(e)}")
+
+
+# ============================================================================
+# DIALOGUE REVIEWS ENDPOINTS
+# ============================================================================
+
+@router.post("/{dialogue_id}/reviews", response_model=DialogueReviewResponse, status_code=201, dependencies=[Depends(require_admin_or_collaborator)])
+async def create_review(
+    dialogue_id: str,
+    review: DialogueReviewCreate,
+    current_user_data: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Create a new review for a dialogue.
+    
+    Requires admin or collaborator authentication.
+    Reviewers cannot edit reviews - each submission creates a new review entry.
+    
+    Args:
+        dialogue_id: UUID of the dialogue to review
+        review: Review data (star_rating and review_text)
+        
+    Returns:
+        Created review with reviewer information
+        
+    Raises:
+        401: If not authenticated
+        403: If not admin or collaborator
+        404: If dialogue not found
+    """
+    # Verify dialogue exists
+    dialogue = DialogueService.get_dialogue(dialogue_id, db)
+    if not dialogue:
+        raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
+    
+    # Get user info from token
+    user = UserService.get_user_by_uid(db, current_user_data['firebase_uid'])
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    try:
+        created_review = DialogueReviewService.create_review(
+            db=db,
+            dialogue_id=dialogue_id,
+            reviewer_user_id=user.firebase_uid,
+            reviewer_name=user.name,
+            reviewer_email=user.email,
+            star_rating=review.star_rating,
+            review_text=review.review_text
+        )
+        
+        return DialogueReviewResponse(
+            id=str(created_review.id),
+            dialogue_id=str(created_review.dialogue_id),
+            reviewer_user_id=created_review.reviewer_user_id,
+            reviewer_name=created_review.reviewer_name,
+            reviewer_email=created_review.reviewer_email,
+            star_rating=created_review.star_rating,
+            review_text=created_review.review_text,
+            created_at=created_review.created_at
+        )
+        
+    except Exception as e:
+        print(f"Error creating review: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to create review: {str(e)}")
+
+
+@router.get("/{dialogue_id}/reviews", response_model=List[DialogueReviewResponse], dependencies=[Depends(require_admin_or_collaborator)])
+async def get_dialogue_reviews(
+    dialogue_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Get all reviews for a dialogue, ordered by creation date (newest first).
+    
+    Requires admin or collaborator authentication.
+    
+    Args:
+        dialogue_id: UUID of the dialogue
+        
+    Returns:
+        List of all reviews for the dialogue
+        
+    Raises:
+        401: If not authenticated
+        403: If not admin or collaborator
+        404: If dialogue not found
+    """
+    # Verify dialogue exists
+    dialogue = DialogueService.get_dialogue(dialogue_id, db)
+    if not dialogue:
+        raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
+    
+    reviews = DialogueReviewService.get_reviews_by_dialogue(db, dialogue_id)
+    
+    return [
+        DialogueReviewResponse(
+            id=str(review.id),
+            dialogue_id=str(review.dialogue_id),
+            reviewer_user_id=review.reviewer_user_id,
+            reviewer_name=review.reviewer_name,
+            reviewer_email=review.reviewer_email,
+            star_rating=review.star_rating,
+            review_text=review.review_text,
+            created_at=review.created_at
+        )
+        for review in reviews
+    ]
+
+
+@router.get("/{dialogue_id}/review-stats", response_model=DialogueReviewStatsResponse, dependencies=[Depends(require_admin_or_collaborator)])
+async def get_review_stats(
+    dialogue_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Get review statistics for a dialogue (count and average rating).
+    
+    Requires admin or collaborator authentication.
+    
+    Args:
+        dialogue_id: UUID of the dialogue
+        
+    Returns:
+        Review statistics including count and average rating
+        
+    Raises:
+        401: If not authenticated
+        403: If not admin or collaborator
+        404: If dialogue not found
+    """
+    # Verify dialogue exists
+    dialogue = DialogueService.get_dialogue(dialogue_id, db)
+    if not dialogue:
+        raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
+    
+    stats = DialogueReviewService.get_review_stats(db, dialogue_id)
+    
+    return DialogueReviewStatsResponse(
+        dialogue_id=dialogue_id,
+        review_count=stats['count'],
+        average_rating=stats['average']
+    )

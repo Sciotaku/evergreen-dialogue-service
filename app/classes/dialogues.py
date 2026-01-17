@@ -81,6 +81,10 @@ class DialogueResponse(BaseModel):
     created_at: datetime | None = None
     updated_at: datetime | None = None
     
+    # Review statistics
+    review_count: int = 0
+    average_rating: float | None = None
+    
     class Config:
         from_attributes = True
 
