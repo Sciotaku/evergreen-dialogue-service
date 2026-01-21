@@ -1,4 +1,4 @@
-# Evergreen Python Backend (FastAPI)
+# Evergreen Dialogue Service (FastAPI)
 
 Lightweight FastAPI backend for Evergreen. Includes endpoints for dialogue ingestion/parsing, integrations with external services (OpenAI, Firebase), and several utility scripts for feature engineering.
 
