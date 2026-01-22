@@ -2,9 +2,6 @@
 from pydantic_settings import BaseSettings
 from typing import Optional
 
-from app.services.token_store import InMemoryTokenStore
-from app.services.user_context_service import UserContextService
-
 class Settings(BaseSettings):
     postgres_user: Optional[str] = None
     postgres_password: Optional[str] = None
@@ -22,6 +19,5 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
-# Application-level service singletons
-TOKEN_STORE = InMemoryTokenStore()
-USER_CONTEXT_SERVICE = UserContextService(TOKEN_STORE)
+# Application-level singletons (keep settings here); token store and user-context
+# services were removed as part of the cleanup to focus on dialogue management.

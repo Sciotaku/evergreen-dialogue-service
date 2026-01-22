@@ -1,52 +1,10 @@
-# app/classes/dataclasses.py
-# Centralized data classes file 
+"""
+Device / sensor-related dataclasses were removed.
 
-from pydantic import BaseModel, Field
-from typing import Optional
-from datetime import datetime
+This module previously contained device payload types and integration token
+structures (Canvas/Google Calendar). Those features were intentionally removed
+to focus the backend on dialogue management. Importing this module will raise
+an ImportError to make any remaining references explicit during cleanup.
+"""
 
-
-class DeviceData(BaseModel):
-    """Data class for device information"""
-    user_id: str
-    timestamp: str
-
-class LocationData(DeviceData):
-    """Data class for location information"""
-    latitude: float
-    longitude: float
-    altitude: Optional[float] = None
-    accuracy: Optional[float] = None
-    heading: Optional[float] = None
-    speed: Optional[float] = None
-
-
-class AccelerometerData(DeviceData):
-    """Data class for accelerometer information"""
-    x: float
-    y: float
-    z: float
-
-class GyroscopeData(DeviceData):
-    """Data class for gyroscope information"""
-    x: float
-    y: float
-    z: float
-
-
-class IntegrationTokens(BaseModel):
-    """Data class for integration tokens (Canvas, Google Calendar)"""
-    canvas_access_token: str | None = Field(default=None, alias="canvasAccessToken")
-    canvas_instance_url: str | None = Field(default=None, alias="canvasInstanceUrl")
-    google_calendar_access_token: str | None = Field(
-        default=None,
-        alias="googleCalendarAccessToken",
-    )
-
-    class Config:
-        populate_by_name = True
-
-
-class DevicePayload(DeviceData):
-    """Device data payload with optional integration tokens"""
-    integrations: IntegrationTokens | None = None
+raise ImportError("app.classes.dataclasses was removed: device/sensor dataclasses and integration tokens are no longer included")

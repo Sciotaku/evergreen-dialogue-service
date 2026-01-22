@@ -19,9 +19,7 @@ class ChatWidgetType(str, Enum):
     CHOICE = "choice"
     BUTTON = "button"
     
-    # Sensor widgets
-    CANVAS = "canvas"
-    CALENDAR = "calendar"
+    # Sensor / integration widgets (canvas/calendar removed)
     WEATHER = "weather"
     BPM = "bpm"
     
@@ -137,65 +135,7 @@ class ButtonWidget(ChatWidget):
     data: ButtonWidgetData
 
 
-# Canvas Widget Classes
-class CanvasItemType(str, Enum):
-    """Enumeration for Canvas item types"""
-    COURSE = "course"
-    ASSIGNMENT = "assignment"
-    ANNOUNCEMENT = "announcement"
-
-class CanvasCourseItem(BaseModel):
-    """Canvas course item"""
-    type: CanvasItemType = CanvasItemType.COURSE
-    title: str
-    code: str
-    grade: str
-
-
-class CanvasAssignmentItem(BaseModel):
-    """Canvas assignment item"""
-    type: CanvasItemType = CanvasItemType.ASSIGNMENT
-    course_code: str
-    title: str
-    due_date: datetime
-    status: str
-    grade: str
-
-
-class CanvasAnnouncementItem(BaseModel):
-    """Canvas announcement item"""
-    type: CanvasItemType = CanvasItemType.ANNOUNCEMENT
-    course_code: str
-    title: str
-    date: datetime
-    content: str
-
-
-class CanvasWidget(ChatWidget):
-    """Canvas widget data"""
-    type: ChatWidgetType = ChatWidgetType.CANVAS
-    data: List[Union[CanvasCourseItem, CanvasAssignmentItem, CanvasAnnouncementItem]]
-
-
-# Calendar Widget Classes
-
-class CalendarEvent(BaseModel):
-    """Calendar event"""
-    title: str
-    description: str
-    date: datetime
-    location: str
-
-
-class CalendarWidgetData(BaseModel):
-    """Calendar widget configuration"""
-    events: List[CalendarEvent]
-
-
-class CalendarWidget(ChatWidget):
-    """Calendar widget data"""
-    type: ChatWidgetType = ChatWidgetType.CALENDAR
-    data: CalendarWidgetData
+# (Canvas and Calendar integration widgets were removed.)
 
 
 # Weather Widget Classes
