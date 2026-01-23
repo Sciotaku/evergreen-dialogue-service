@@ -250,29 +250,65 @@ async def get_dialogue(
 
 @router.get("", response_model=DialogueListResponse, dependencies=[Depends(require_api_key_or_admin_collaborator)])
 async def list_dialogues(
-    topic: Optional[str] = Query(None, description="Filter by intervention topic"),
-    production_status: Optional[str] = Query(None, description="Filter by production status"),
+    topic: Optional[str] = Query(None, description="Filter by intervention topic (e.g., 'Mental Health', 'Nutrition')"),
+    production_status: Optional[str] = Query(None, description="Filter by production status ('No', 'In Production', 'Needs to be put into production', 'Changes needed by CC')"),
     light: bool = Query(False, description="When true, omit dialogue_json and dialogue_sheet to reduce payload size"),
     db: Session = Depends(get_db)
 ):
     """
     List all dialogues with optional filters.
 
-    Supports two authentication methods:
-    - API Key: Include `X-API-Key` header
-    - Firebase: Include `Authorization: Bearer <token>` header (requires admin/collaborator role)
+    This endpoint returns all dialogues in the system, with optional filtering
+    capabilities to narrow down results.
 
-    Args:
-        topic: Filter by intervention topic
-        production_status: Filter by production status
-        light: When true, omit dialogue_json and dialogue_sheet to reduce payload size
+    **Authentication Methods:**
+    - **API Key**: Include `X-API-Key` header (read-only access)
+    - **Firebase Token**: Include `Authorization: Bearer <token>` header (requires admin/collaborator role)
+
+    **Query Parameters:**
+
+    | Parameter | Type | Description |
+    |-----------|------|-------------|
+    | `topic` | string | Filter dialogues by intervention topic |
+    | `production_status` | string | Filter by production workflow status |
+    | `light` | boolean | Reduce payload size by omitting heavy fields |
+
+    **Production Status Values:**
+    - `No` - Not in production
+    - `In Production` - Currently live
+    - `Needs to be put into production` - Approved and ready for deployment
+    - `Changes needed by CC` - Requires content creator revisions
+
+    **Light Mode:**
+    When `light=true`, the response excludes `dialogue_json` and `dialogue_sheet`
+    fields (set to null). This significantly reduces payload size for list views
+    where full dialogue content isn't needed.
 
     Returns:
-        All dialogues matching the filters
+        DialogueListResponse containing:
+        - `dialogues`: List of dialogue objects matching filters
+        - `total`: Total count of matching dialogues
+        - `limit`: Number of dialogues returned
+        - `offset`: Starting position (always 0, no pagination)
 
     Raises:
-        401: If not authenticated
-        403: If Firebase user lacks required role
+        401: If no valid authentication provided
+        403: If Firebase user lacks admin/collaborator role
+
+    Examples:
+        ```
+        # Get all dialogues (full payload)
+        GET /api/v1/dialogues
+
+        # Get dialogues for a specific topic
+        GET /api/v1/dialogues?topic=Mental%20Health
+
+        # Get production-ready dialogues (light mode)
+        GET /api/v1/dialogues?production_status=In%20Production&light=true
+
+        # Combine filters
+        GET /api/v1/dialogues?topic=Nutrition&production_status=No&light=true
+        ```
     """
     # Get total count
     total = DialogueService.get_dialogues_count(
