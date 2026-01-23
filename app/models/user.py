@@ -23,8 +23,8 @@ class User(Base):
     name = Column(String, nullable=True)
     picture = Column(String, nullable=True)
     
-    # Role: 'student', 'admin', 'collaborator'
-    role = Column(String, default='student', nullable=False)
+    # Role: 'viewer', 'admin', 'editor'
+    role = Column(String, default='viewer', nullable=False)
     
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

@@ -20,20 +20,20 @@ router = APIRouter(prefix="/dialogues", tags=["Dialogues"])
 
 
 # ============================================================================
-# ADMIN/COLLABORATOR REQUIREMENT
+# ADMIN/EDITOR REQUIREMENT
 # ============================================================================
 
-def require_admin_or_collaborator(current_user_data: dict = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Dependency to require admin or collaborator role for dialogue management"""
+def require_admin_or_editor(current_user_data: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Dependency to require admin or editor role for dialogue management"""
     user = UserService.get_user_by_uid(db, current_user_data['firebase_uid'])
     
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
-    if user.role not in ['admin', 'collaborator']:
+    if user.role not in ['admin', 'editor']:
         raise HTTPException(
             status_code=403,
-            detail="Admin or collaborator access required to manage dialogues"
+            detail="Admin or editor access required to manage dialogues"
         )
     
     return user
@@ -55,15 +55,15 @@ def require_admin(current_user_data: dict = Depends(get_current_user), db: Sessi
     return user
 
 
-def require_api_key_or_admin_collaborator(
+def require_api_key_or_admin_editor(
     user_data: dict = Depends(get_user_flexible),
     db: Session = Depends(get_db)
 ):
     """
-    Allow API key users OR admin/collaborator Firebase users.
+    Allow API key users OR admin/editor Firebase users.
 
     API key users get read-only access without database role check.
-    Firebase users must have admin or collaborator role.
+    Firebase users must have admin or editor role.
     """
     # API key users get read access without DB lookup
     if user_data.get("auth_method") == "api_key":
@@ -75,10 +75,10 @@ def require_api_key_or_admin_collaborator(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    if user.role not in ['admin', 'collaborator']:
+    if user.role not in ['admin', 'editor']:
         raise HTTPException(
             status_code=403,
-            detail="Admin or collaborator access required"
+            detail="Admin or editor access required"
         )
 
     return user
@@ -136,7 +136,7 @@ def dialogue_to_response(dialogue, db: Session = None) -> DialogueResponse:
     )
 
 
-@router.post("", response_model=DialogueResponse, status_code=201, dependencies=[Depends(require_admin_or_collaborator)])
+@router.post("", response_model=DialogueResponse, status_code=201, dependencies=[Depends(require_admin_or_editor)])
 async def create_dialogue(
     dialogue_create: DialogueCreate,
     db: Session = Depends(get_db)
@@ -165,7 +165,7 @@ async def create_dialogue(
     - All metadata fields (`topic`, `author_name`, etc.) are optional
     
     **Auth Requirements:**
-    - Requires admin or collaborator role
+    - Requires admin or editor role
     
     Args:
         dialogue_create: Dialogue creation payload with flexible fields
@@ -213,7 +213,7 @@ async def create_dialogue(
         raise HTTPException(status_code=500, detail=f"Failed to create dialogue: {str(e)}")
 
 
-@router.get("/{dialogue_id}", response_model=DialogueResponse, dependencies=[Depends(require_api_key_or_admin_collaborator)])
+@router.get("/{dialogue_id}", response_model=DialogueResponse, dependencies=[Depends(require_api_key_or_admin_editor)])
 async def get_dialogue(
     dialogue_id: str,
     db: Session = Depends(get_db)
@@ -223,7 +223,7 @@ async def get_dialogue(
 
     Supports two authentication methods:
     - API Key: Include `X-API-Key` header
-    - Firebase: Include `Authorization: Bearer <token>` header (requires admin/collaborator role)
+    - Firebase: Include `Authorization: Bearer <token>` header (requires admin/editor role)
 
     Args:
         dialogue_id: UUID of the dialogue
@@ -244,7 +244,7 @@ async def get_dialogue(
     return dialogue_to_response(dialogue, db)
 
 
-@router.get("", response_model=DialogueListResponse, dependencies=[Depends(require_api_key_or_admin_collaborator)])
+@router.get("", response_model=DialogueListResponse, dependencies=[Depends(require_api_key_or_admin_editor)])
 async def list_dialogues(
     topic: Optional[str] = Query(None, description="Filter by intervention topic (e.g., 'Mental Health', 'Nutrition')"),
     production_status: Optional[str] = Query(None, description="Filter by production status ('No', 'In Production', 'Needs to be put into production', 'Changes needed by CC')"),
@@ -259,7 +259,7 @@ async def list_dialogues(
 
     **Authentication Methods:**
     - **API Key**: Include `X-API-Key` header (read-only access)
-    - **Firebase Token**: Include `Authorization: Bearer <token>` header (requires admin/collaborator role)
+    - **Firebase Token**: Include `Authorization: Bearer <token>` header (requires admin/editor role)
 
     **Query Parameters:**
 
@@ -289,7 +289,7 @@ async def list_dialogues(
 
     Raises:
         401: If no valid authentication provided
-        403: If Firebase user lacks admin/collaborator role
+        403: If Firebase user lacks admin/editor role
 
     Examples:
         ```
@@ -339,7 +339,7 @@ async def list_dialogues(
     )
 
 
-@router.put("/{dialogue_id}", response_model=DialogueResponse, dependencies=[Depends(require_admin_or_collaborator)])
+@router.put("/{dialogue_id}", response_model=DialogueResponse, dependencies=[Depends(require_admin_or_editor)])
 async def update_dialogue(
     dialogue_id: str,
     dialogue: DialogueCreate,
@@ -422,7 +422,7 @@ async def delete_dialogue(dialogue_id: str, db: Session = Depends(get_db)):
 # MEDIA MANAGEMENT ENDPOINTS
 # ============================================================================
 
-@router.post("/{dialogue_id}/pages/{page_id}/media", dependencies=[Depends(require_admin_or_collaborator)])
+@router.post("/{dialogue_id}/pages/{page_id}/media", dependencies=[Depends(require_admin_or_editor)])
 async def upload_page_media(
     dialogue_id: str,
     page_id: str,
@@ -533,7 +533,7 @@ async def upload_page_media(
         raise HTTPException(status_code=500, detail=f"Failed to upload media: {str(e)}")
 
 
-@router.delete("/{dialogue_id}/pages/{page_id}/media", dependencies=[Depends(require_admin_or_collaborator)])
+@router.delete("/{dialogue_id}/pages/{page_id}/media", dependencies=[Depends(require_admin_or_editor)])
 async def delete_page_media_endpoint(
     dialogue_id: str,
     page_id: str,
@@ -784,7 +784,7 @@ async def restore_dialogue_from_log(
 # DIALOGUE REVIEWS ENDPOINTS
 # ============================================================================
 
-@router.post("/{dialogue_id}/reviews", response_model=DialogueReviewResponse, status_code=201, dependencies=[Depends(require_admin_or_collaborator)])
+@router.post("/{dialogue_id}/reviews", response_model=DialogueReviewResponse, status_code=201, dependencies=[Depends(require_admin_or_editor)])
 async def create_review(
     dialogue_id: str,
     review: DialogueReviewCreate,
@@ -794,7 +794,7 @@ async def create_review(
     """
     Create a new review for a dialogue.
     
-    Requires admin or collaborator authentication.
+    Requires admin or editor authentication.
     Reviewers cannot edit reviews - each submission creates a new review entry.
     
     Args:
@@ -806,7 +806,7 @@ async def create_review(
         
     Raises:
         401: If not authenticated
-        403: If not admin or collaborator
+        403: If not admin or editor
         404: If dialogue not found
     """
     # Verify dialogue exists
@@ -846,7 +846,7 @@ async def create_review(
         raise HTTPException(status_code=500, detail=f"Failed to create review: {str(e)}")
 
 
-@router.get("/{dialogue_id}/reviews", response_model=List[DialogueReviewResponse], dependencies=[Depends(require_admin_or_collaborator)])
+@router.get("/{dialogue_id}/reviews", response_model=List[DialogueReviewResponse], dependencies=[Depends(require_admin_or_editor)])
 async def get_dialogue_reviews(
     dialogue_id: str,
     db: Session = Depends(get_db)
@@ -854,7 +854,7 @@ async def get_dialogue_reviews(
     """
     Get all reviews for a dialogue, ordered by creation date (newest first).
     
-    Requires admin or collaborator authentication.
+    Requires admin or editor authentication.
     
     Args:
         dialogue_id: UUID of the dialogue
@@ -864,7 +864,7 @@ async def get_dialogue_reviews(
         
     Raises:
         401: If not authenticated
-        403: If not admin or collaborator
+        403: If not admin or editor
         404: If dialogue not found
     """
     # Verify dialogue exists
@@ -889,7 +889,7 @@ async def get_dialogue_reviews(
     ]
 
 
-@router.get("/{dialogue_id}/review-stats", response_model=DialogueReviewStatsResponse, dependencies=[Depends(require_admin_or_collaborator)])
+@router.get("/{dialogue_id}/review-stats", response_model=DialogueReviewStatsResponse, dependencies=[Depends(require_admin_or_editor)])
 async def get_review_stats(
     dialogue_id: str,
     db: Session = Depends(get_db)
@@ -897,7 +897,7 @@ async def get_review_stats(
     """
     Get review statistics for a dialogue (count and average rating).
     
-    Requires admin or collaborator authentication.
+    Requires admin or editor authentication.
     
     Args:
         dialogue_id: UUID of the dialogue
@@ -907,7 +907,7 @@ async def get_review_stats(
         
     Raises:
         401: If not authenticated
-        403: If not admin or collaborator
+        403: If not admin or editor
         404: If dialogue not found
     """
     # Verify dialogue exists
