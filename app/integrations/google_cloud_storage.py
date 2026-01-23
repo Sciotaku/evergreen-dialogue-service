@@ -357,8 +357,6 @@ async def upload_library_media(
         # Upload with content type
         blob.upload_from_string(file_data, content_type=content_type)
 
-        # Make the blob publicly accessible
-        blob.make_public()
 
         # Return public URL, media type, stored filename, and unique id
         public_url = blob.public_url
