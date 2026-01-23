@@ -27,10 +27,7 @@ class Dialogue(Base):
     
     # Review and approval workflow
     is_finalized = Column(String)  # "Yes", "No" - replaces meets_basic_requirements
-    reviewed_status = Column(String)  # "Yes (1)", "Needs Review", etc.
-    date_of_most_recent_review = Column(Date)  # Date of Most Recent Review
-    review_comments = Column(Text)  # Review Comments
-    
+
     # Edit tracking
     project_assistant_making_edits = Column(String)  # Project Assistant Making Edits
     due_date_for_edits = Column(Date)  # Due Date for Edits

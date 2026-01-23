@@ -81,9 +81,6 @@ class DialogueService:
             intervention_categories=dialogue_data.intervention_categories,
             relevance_description=dialogue_data.relevance_description,
             is_finalized=dialogue_data.is_finalized,
-            reviewed_status=dialogue_data.reviewed_status or "Needs Review",
-            date_of_most_recent_review=None,
-            review_comments=dialogue_data.review_comments,
             project_assistant_making_edits=dialogue_data.project_assistant_making_edits,
             due_date_for_edits=None,
             changes_made=dialogue_data.changes_made,
@@ -144,13 +141,6 @@ class DialogueService:
             raise ValueError("Either dialogue_sheet or dialogue_json must be provided")
         
         # Convert date strings to date objects
-        date_of_review = None
-        if dialogue_data.date_of_most_recent_review:
-            try:
-                date_of_review = datetime.fromisoformat(dialogue_data.date_of_most_recent_review).date()
-            except:
-                pass
-        
         due_date = None
         if dialogue_data.due_date_for_edits:
             try:
@@ -169,9 +159,6 @@ class DialogueService:
             intervention_categories=dialogue_data.intervention_categories,
             relevance_description=dialogue_data.relevance_description,
             is_finalized=dialogue_data.is_finalized,
-            reviewed_status=dialogue_data.reviewed_status,
-            date_of_most_recent_review=date_of_review,
-            review_comments=dialogue_data.review_comments,
             project_assistant_making_edits=dialogue_data.project_assistant_making_edits,
             due_date_for_edits=due_date,
             changes_made=dialogue_data.changes_made,
@@ -313,8 +300,6 @@ class DialogueService:
         dialogue.intervention_categories = dialogue_data.intervention_categories
         dialogue.relevance_description = dialogue_data.relevance_description
         dialogue.is_finalized = dialogue_data.is_finalized
-        dialogue.reviewed_status = dialogue_data.reviewed_status
-        dialogue.review_comments = dialogue_data.review_comments
         dialogue.project_assistant_making_edits = dialogue_data.project_assistant_making_edits
         dialogue.changes_made = dialogue_data.changes_made
         dialogue.second_review = dialogue_data.second_review
@@ -322,12 +307,6 @@ class DialogueService:
         dialogue.notes = dialogue_data.notes
         
         # Update dates if provided
-        if dialogue_data.date_of_most_recent_review:
-            try:
-                dialogue.date_of_most_recent_review = datetime.fromisoformat(dialogue_data.date_of_most_recent_review).date()
-            except:
-                pass
-        
         if dialogue_data.due_date_for_edits:
             try:
                 dialogue.due_date_for_edits = datetime.fromisoformat(dialogue_data.due_date_for_edits).date()

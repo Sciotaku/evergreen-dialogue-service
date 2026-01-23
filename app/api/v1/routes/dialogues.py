@@ -124,9 +124,6 @@ def dialogue_to_response(dialogue, db: Session = None) -> DialogueResponse:
         intervention_categories=dialogue.intervention_categories,
         relevance_description=dialogue.relevance_description,
         is_finalized=dialogue.is_finalized,
-        reviewed_status=dialogue.reviewed_status,
-        date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
-        review_comments=dialogue.review_comments,
         project_assistant_making_edits=dialogue.project_assistant_making_edits,
         due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
         changes_made=dialogue.changes_made,
@@ -513,9 +510,6 @@ async def upload_page_media(
             intervention_categories=dialogue.intervention_categories,
             relevance_description=dialogue.relevance_description,
             is_finalized=dialogue.is_finalized,
-            reviewed_status=dialogue.reviewed_status,
-            date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
-            review_comments=dialogue.review_comments,
             project_assistant_making_edits=dialogue.project_assistant_making_edits,
             due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
             changes_made=dialogue.changes_made,
@@ -523,9 +517,9 @@ async def upload_page_media(
             production_status=dialogue.production_status,
             notes=dialogue.notes
         )
-        
+
         await DialogueService.update_dialogue(dialogue_id, update_data, db)
-        
+
         return {
             "success": True,
             "media_url": media_url,
@@ -607,9 +601,6 @@ async def delete_page_media_endpoint(
             intervention_categories=dialogue.intervention_categories,
             relevance_description=dialogue.relevance_description,
             is_finalized=dialogue.is_finalized,
-            reviewed_status=dialogue.reviewed_status,
-            date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
-            review_comments=dialogue.review_comments,
             project_assistant_making_edits=dialogue.project_assistant_making_edits,
             due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
             changes_made=dialogue.changes_made,
@@ -617,9 +608,9 @@ async def delete_page_media_endpoint(
             production_status=dialogue.production_status,
             notes=dialogue.notes
         )
-        
+
         await DialogueService.update_dialogue(dialogue_id, update_data, db)
-        
+
         return {
             "success": True,
             "page_id": page_id,
@@ -763,9 +754,6 @@ async def restore_dialogue_from_log(
             intervention_categories=dialogue.intervention_categories,
             relevance_description=dialogue.relevance_description,
             is_finalized=dialogue.is_finalized,
-            reviewed_status=dialogue.reviewed_status,
-            date_of_most_recent_review=dialogue.date_of_most_recent_review.isoformat() if dialogue.date_of_most_recent_review else None,
-            review_comments=dialogue.review_comments,
             project_assistant_making_edits=dialogue.project_assistant_making_edits,
             due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
             changes_made=dialogue.changes_made,
@@ -773,7 +761,7 @@ async def restore_dialogue_from_log(
             production_status=dialogue.production_status,
             notes=dialogue.notes
         )
-        
+
         # Update dialogue WITHOUT creating a log entry for the restore action
         # Pass user_context=None to skip logging (restores shouldn't clutter the history)
         updated_dialogue = await DialogueService.update_dialogue(

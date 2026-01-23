@@ -51,9 +51,6 @@ class DialogueCreate(BaseModel):
     
     # Review workflow
     is_finalized: str | None = None
-    reviewed_status: str | None = None
-    date_of_most_recent_review: str | None = None
-    review_comments: str | None = None
     project_assistant_making_edits: str | None = None
     due_date_for_edits: str | None = None
     changes_made: str | None = None
@@ -77,9 +74,6 @@ class DialogueResponse(BaseModel):
     
     # Review workflow
     is_finalized: str | None = None
-    reviewed_status: str | None = None
-    date_of_most_recent_review: str | None = None
-    review_comments: str | None = None
     project_assistant_making_edits: str | None = None
     due_date_for_edits: str | None = None
     changes_made: str | None = None
