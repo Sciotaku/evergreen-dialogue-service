@@ -323,15 +323,18 @@ async def update_dialogue(
         raise HTTPException(status_code=500, detail=f"Failed to update dialogue: {str(e)}")
 
 
-@router.delete("/{dialogue_id}", status_code=204)
+@router.delete("/{dialogue_id}", status_code=204, dependencies=[Depends(require_admin)])
 async def delete_dialogue(dialogue_id: str, db: Session = Depends(get_db)):
     """
     Delete a dialogue by its ID.
-    
+
+    **Admin only** - This action permanently deletes the dialogue and all associated data.
+
     Args:
         dialogue_id: UUID of the dialogue to delete
-        
+
     Raises:
+        403: If user is not an admin
         404: If dialogue not found
         500: If deletion fails
     """
