@@ -114,3 +114,33 @@ class DialogueReviewService:
         return db.query(DialogueReview).filter(
             DialogueReview.id == uuid.UUID(review_id)
         ).first()
+    
+    @staticmethod
+    def delete_review(db: Session, review_id: str) -> bool:
+        """
+        Delete a review by its ID.
+        
+        Args:
+            db: Database session
+            review_id: UUID of the review
+            
+        Returns:
+            True if deleted, False if not found
+        """
+        try:
+            review = db.query(DialogueReview).filter(
+                DialogueReview.id == uuid.UUID(review_id)
+            ).first()
+            
+            if not review:
+                return False
+            
+            db.delete(review)
+            db.commit()
+            return True
+        except ValueError:
+            # Invalid UUID format
+            return False
+        except Exception as e:
+            db.rollback()
+            raise Exception(f"Failed to delete review: {str(e)}")

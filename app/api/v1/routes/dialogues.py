@@ -877,3 +877,32 @@ async def get_review_stats(
         review_count=stats['count'],
         average_rating=stats['average']
     )
+
+
+@router.delete("/reviews/{review_id}", status_code=204, dependencies=[Depends(require_admin)])
+async def delete_review(
+    review_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Delete a review by its ID.
+    
+    Requires admin authentication.
+    
+    Args:
+        review_id: UUID of the review to delete
+        
+    Returns:
+        204 No Content on success
+        
+    Raises:
+        401: If not authenticated
+        403: If not admin
+        404: If review not found
+    """
+    deleted = DialogueReviewService.delete_review(db, review_id)
+    
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Review with ID {review_id} not found")
+    
+    return None
