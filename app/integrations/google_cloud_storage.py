@@ -274,13 +274,13 @@ async def delete_page_media(dialogue_id: str, page_id: str) -> int:
 async def delete_dialogue_media(dialogue_id: str) -> int:
     """
     Delete all media files associated with a dialogue.
-    
+
     Args:
         dialogue_id: UUID of the dialogue
-        
+
     Returns:
         int: Number of files deleted
-        
+
     Raises:
         Exception: If deletion fails
     """
@@ -288,18 +288,125 @@ async def delete_dialogue_media(dialogue_id: str) -> int:
         client = get_storage_client()
         bucket_name = get_bucket_name()
         bucket = client.bucket(bucket_name)
-        
+
         # List all blobs with the prefix
         prefix = f"dialogues/{dialogue_id}/"
         blobs = list(bucket.list_blobs(prefix=prefix))
-        
+
         # Delete each blob
         count = 0
         for blob in blobs:
             blob.delete()
             count += 1
-        
+
         return count
-        
+
     except Exception as e:
         raise Exception(f"Failed to delete dialogue media from GCS: {str(e)}")
+
+
+# =============================================================================
+# Media Library Functions
+# =============================================================================
+
+async def upload_library_media(
+    file_data: bytes,
+    filename: str,
+    content_type: Optional[str] = None
+) -> Tuple[str, str, str, str]:
+    """
+    Upload media file to the centralized media library.
+
+    Files are organized at: library/{uuid}/{original_filename}
+
+    Args:
+        file_data: Raw file bytes
+        filename: Original filename from user
+        content_type: Optional MIME type (auto-detected if not provided)
+
+    Returns:
+        Tuple[str, str, str, str]: (public_url, media_type, stored_filename, unique_id)
+
+    Raises:
+        Exception: If upload fails
+    """
+    try:
+        # Get or detect content type
+        if not content_type:
+            content_type = get_content_type(filename)
+
+        # Determine media type category
+        media_type = get_media_type(content_type)
+
+        # Generate unique ID for the path
+        unique_id = str(uuid.uuid4())
+
+        # Clean filename but preserve original for display
+        # Remove any path components and keep just the filename
+        safe_filename = filename.split('/')[-1].split('\\')[-1]
+
+        # Construct blob path: library/{uuid}/{filename}
+        blob_path = f"library/{unique_id}/{safe_filename}"
+
+        # Upload to GCS
+        client = get_storage_client()
+        bucket_name = get_bucket_name()
+        bucket = client.bucket(bucket_name)
+        blob = bucket.blob(blob_path)
+
+        # Upload with content type
+        blob.upload_from_string(file_data, content_type=content_type)
+
+        # Return public URL, media type, stored filename, and unique id
+        public_url = blob.public_url
+
+        return public_url, media_type, safe_filename, unique_id
+
+    except Exception as e:
+        raise Exception(f"Failed to upload media to library: {str(e)}")
+
+
+async def delete_library_media(media_url: str) -> bool:
+    """
+    Delete a media file from the library.
+
+    Args:
+        media_url: Public URL of the media file
+
+    Returns:
+        bool: True if deleted successfully, False if file not found
+
+    Raises:
+        Exception: If deletion fails for reasons other than file not found
+    """
+    try:
+        # Extract blob path from URL
+        bucket_name = get_bucket_name()
+
+        if f"storage.googleapis.com/{bucket_name}/" not in media_url:
+            raise ValueError(f"Invalid media URL format: {media_url}")
+
+        # Extract blob path from URL using safer method
+        parts = media_url.split(f"storage.googleapis.com/{bucket_name}/")
+        if len(parts) != 2 or not parts[1]:
+            raise ValueError(f"Invalid media URL format: unable to extract blob path from {media_url}")
+        
+        blob_path = parts[1]
+
+        # Verify this is a library path
+        if not blob_path.startswith("library/"):
+            raise ValueError(f"URL is not a library media URL: {media_url}")
+
+        # Delete from GCS
+        client = get_storage_client()
+        bucket = client.bucket(bucket_name)
+        blob = bucket.blob(blob_path)
+
+        if blob.exists():
+            blob.delete()
+            return True
+        else:
+            return False
+
+    except Exception as e:
+        raise Exception(f"Failed to delete library media from GCS: {str(e)}")
