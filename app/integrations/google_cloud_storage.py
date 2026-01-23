@@ -185,6 +185,10 @@ async def upload_media(
         bucket = client.bucket(bucket_name)
         blob = bucket.blob(blob_path)
         
+        # Set metadata for proper CORS and caching
+        blob.cache_control = "public, max-age=3600"
+        blob.content_type = content_type
+        
         # Upload with content type
         blob.upload_from_string(file_data, content_type=content_type)
         
@@ -317,7 +321,7 @@ async def upload_library_media(
     """
     Upload media file to the centralized media library.
 
-    Files are organized at: library/{uuid}/{original_filename}
+    Files are stored directly at: library/{unique_filename}
 
     Args:
         file_data: Raw file bytes
@@ -338,15 +342,23 @@ async def upload_library_media(
         # Determine media type category
         media_type = get_media_type(content_type)
 
-        # Generate unique ID for the path
-        unique_id = str(uuid.uuid4())
-
         # Clean filename but preserve original for display
         # Remove any path components and keep just the filename
         safe_filename = filename.split('/')[-1].split('\\')[-1]
+        
+        # Split filename into name and extension
+        if '.' in safe_filename:
+            name_part, ext = safe_filename.rsplit('.', 1)
+            # Create unique filename: originalname_uuid.ext
+            unique_id = str(uuid.uuid4())
+            stored_filename = f"{name_part}_{unique_id}.{ext}"
+        else:
+            # No extension, just append UUID
+            unique_id = str(uuid.uuid4())
+            stored_filename = f"{safe_filename}_{unique_id}"
 
-        # Construct blob path: library/{uuid}/{filename}
-        blob_path = f"library/{unique_id}/{safe_filename}"
+        # Construct blob path: library/{unique_filename}
+        blob_path = f"library/{stored_filename}"
 
         # Upload to GCS
         client = get_storage_client()
@@ -354,14 +366,18 @@ async def upload_library_media(
         bucket = client.bucket(bucket_name)
         blob = bucket.blob(blob_path)
 
+        # Set metadata for proper CORS and caching
+        blob.cache_control = "public, max-age=3600"
+        blob.content_type = content_type
+
         # Upload with content type
         blob.upload_from_string(file_data, content_type=content_type)
 
-
         # Return public URL, media type, stored filename, and unique id
-        public_url = blob.public_url
+        # Construct proper public URL format
+        public_url = f"https://storage.googleapis.com/{bucket_name}/{blob_path}"
 
-        return public_url, media_type, safe_filename, unique_id
+        return public_url, media_type, stored_filename, unique_id
 
     except Exception as e:
         raise Exception(f"Failed to upload media to library: {str(e)}")
