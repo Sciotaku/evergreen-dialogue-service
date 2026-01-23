@@ -126,16 +126,18 @@ async def parse_dialogue_data(dialogue: str) -> dict:
                     raise ValueError(
                         f"Invalid structure: Page '{page_id}' has chip #{chip_idx + 1} ('{chip.get('label', 'NO LABEL')}') without next_page"
                     )
-                # And it must point to an existing page
+                # Check if it's pointing to another dialogue via the "next_dialogue" flag.
+                next_dialogue = chip.get("next_dialogue")
+                if next_dialogue:
+                    # This chip points to another dialogue, so next_page doesn't need to exist in this dialogue
+                    print(f"[Parser] Page '{page_id}' chip '{chip.get('label')}' points to dialogue '{next_dialogue}' page '{next_page}'")
+                    continue
+                    
+                # For same-dialogue navigation, next_page must exist
                 if next_page not in all_page_ids:
-                    # Check if it's pointing to another dialogue via the "next_dialogue" flag.
-                    next_dialogue = chip.get("next_dialogue")
-                    if next_dialogue is not None:
-                        pass # We will ignore the fact that it has no valid page here because it points to another dialogue.
-                    else:
-                        raise ValueError(
-                            f"Invalid reference: Page '{page_id}' has chip pointing to non-existent page '{next_page}'"
-                        )
+                    raise ValueError(
+                        f"Invalid reference: Page '{page_id}' has chip pointing to non-existent page '{next_page}'"
+                    )
         
         # Validate structure of each page
         for page_id, page_data in validated_pages.items():

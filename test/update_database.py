@@ -141,17 +141,25 @@ def choose_canonical_by_rules(name, records):
 def put_dialogue(dialogue_id, payload, headers):
     url = f"{BASE_BACKEND_URL}/api/v1/dialogues/{dialogue_id}"
     try:
-        resp = requests.put(url, json=payload, headers=headers, timeout=60)
+        resp = requests.put(url, json=payload, headers=headers, timeout=180)  # Increased to 3 minutes for AI processing
         return resp
-    except Exception:
+    except requests.Timeout:
+        print(f"  TIMEOUT after 180s for PUT {dialogue_id}")
+        return None
+    except Exception as e:
+        print(f"  ERROR in PUT {dialogue_id}: {str(e)}")
         return None
 
 def post_dialogue(payload, headers):
     url = f"{BASE_BACKEND_URL}/api/v1/dialogues"
     try:
-        resp = requests.post(url, json=payload, headers=headers, timeout=60)
+        resp = requests.post(url, json=payload, headers=headers, timeout=180)  # Increased to 3 minutes for AI processing
         return resp
-    except Exception:
+    except requests.Timeout:
+        print(f"  TIMEOUT after 180s for POST")
+        return None
+    except Exception as e:
+        print(f"  ERROR in POST: {str(e)}")
         return None
 
 def sheets_equal(a, b):
@@ -206,8 +214,16 @@ def process_one(dialogue, id_map, name_map, headers, results):
             print(f"UPDATE - '{name_raw}' matched by {match_reason} -> {target_id}")
             return
         else:
-            results["failed"].append((name_raw, target_id, resp.status_code if resp else "no-response"))
+            error_detail = ""
+            if resp:
+                try:
+                    error_detail = resp.json().get("detail", resp.text)
+                except:
+                    error_detail = resp.text[:200]  # First 200 chars
+            results["failed"].append((name_raw, target_id, resp.status_code if resp else "no-response", error_detail))
             print(f"FAIL UPDATE - '{name_raw}' -> {target_id} - {resp.status_code if resp else 'no-response'}")
+            if error_detail:
+                print(f"  Error: {error_detail[:300]}")  # Print first 300 chars of error
             return
 
     # No match: create new
@@ -221,8 +237,16 @@ def process_one(dialogue, id_map, name_map, headers, results):
         results["created"].append(created_id or dialogue.get("name"))
         print(f"CREATE - '{name_raw}'")
     else:
-        results["failed"].append((name_raw, resp.status_code if resp else "no-response"))
+        error_detail = ""
+        if resp:
+            try:
+                error_detail = resp.json().get("detail", resp.text)
+            except:
+                error_detail = resp.text[:200]
+        results["failed"].append((name_raw, resp.status_code if resp else "no-response", error_detail))
         print(f"FAIL CREATE - '{name_raw}' - {resp.status_code if resp else 'no-response'}")
+        if error_detail:
+            print(f"  Error: {error_detail[:300]}")
 
 def main():
     print("Authenticating...")
