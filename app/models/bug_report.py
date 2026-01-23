@@ -39,12 +39,20 @@ class BugReport(Base):
 
     # Classification
     priority = Column(
-        Enum(BugReportPriority),
+        Enum(
+            BugReportPriority,
+            values_callable=lambda x: [e.value for e in x],
+            name='bug_report_priority'
+        ),
         default=BugReportPriority.MEDIUM,
         nullable=False
     )
     status = Column(
-        Enum(BugReportStatus),
+        Enum(
+            BugReportStatus,
+            values_callable=lambda x: [e.value for e in x],
+            name='bug_report_status'
+        ),
         default=BugReportStatus.NEW,
         nullable=False
     )
