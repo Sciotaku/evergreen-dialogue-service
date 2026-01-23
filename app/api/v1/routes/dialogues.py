@@ -682,15 +682,6 @@ async def restore_dialogue_from_log(
                 print(f"[Restore] Added missing start_page: {first_page_key}")
     
     try:
-        # Prepare user context for logging
-        user_context = {
-            'firebase_uid': current_user_data.get('firebase_uid'),
-            'email': current_user_data.get('email')
-        }
-        
-        # Create a human-readable timestamp for the restored version
-        restored_timestamp = log_entry.created_at.strftime("%Y-%m-%d %H:%M:%S UTC")
-        
         # Construct DialogueCreate object with restored JSON
         # Keep all other fields from current dialogue unchanged
         update_data = DialogueCreate(
@@ -714,13 +705,14 @@ async def restore_dialogue_from_log(
             notes=dialogue.notes
         )
         
-        # Update dialogue and log the restoration
+        # Update dialogue WITHOUT creating a log entry for the restore action
+        # Pass user_context=None to skip logging (restores shouldn't clutter the history)
         updated_dialogue = await DialogueService.update_dialogue(
             dialogue_id,
             update_data,
             db,
-            user_context=user_context,
-            changes_summary=f"Restored to version from {restored_timestamp}"
+            user_context=None,  # Skip logging for restore operations
+            changes_summary=None
         )
         
         if not updated_dialogue:
