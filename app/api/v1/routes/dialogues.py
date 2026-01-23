@@ -12,7 +12,7 @@ from app.services.dialogue_service import DialogueService
 from app.services.dialogue_review_service import DialogueReviewService
 from app.services.edit_log_service import EditLogService
 from app.services.user_service import UserService
-from app.middleware.firebase_auth import get_current_user
+from app.middleware.firebase_auth import get_current_user, get_user_flexible
 from app.integrations.google_cloud_storage import upload_media, delete_media, delete_page_media
 from app.models.dialogue import Dialogue
 
@@ -42,16 +42,45 @@ def require_admin_or_collaborator(current_user_data: dict = Depends(get_current_
 def require_admin(current_user_data: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     """Dependency to require admin role only"""
     user = UserService.get_user_by_uid(db, current_user_data['firebase_uid'])
-    
+
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    
+
     if user.role != 'admin':
         raise HTTPException(
             status_code=403,
             detail="Admin access required"
         )
-    
+
+    return user
+
+
+def require_api_key_or_admin_collaborator(
+    user_data: dict = Depends(get_user_flexible),
+    db: Session = Depends(get_db)
+):
+    """
+    Allow API key users OR admin/collaborator Firebase users.
+
+    API key users get read-only access without database role check.
+    Firebase users must have admin or collaborator role.
+    """
+    # API key users get read access without DB lookup
+    if user_data.get("auth_method") == "api_key":
+        return user_data
+
+    # Firebase users need role check
+    user = UserService.get_user_by_uid(db, user_data['firebase_uid'])
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if user.role not in ['admin', 'collaborator']:
+        raise HTTPException(
+            status_code=403,
+            detail="Admin or collaborator access required"
+        )
+
     return user
 
 
@@ -188,25 +217,27 @@ async def create_dialogue(
         raise HTTPException(status_code=500, detail=f"Failed to create dialogue: {str(e)}")
 
 
-@router.get("/{dialogue_id}", response_model=DialogueResponse, dependencies=[Depends(require_admin_or_collaborator)])
+@router.get("/{dialogue_id}", response_model=DialogueResponse, dependencies=[Depends(require_api_key_or_admin_collaborator)])
 async def get_dialogue(
-    dialogue_id: str, 
+    dialogue_id: str,
     db: Session = Depends(get_db)
 ):
     """
     Retrieve a dialogue by its ID.
-    
-    Requires admin or collaborator authentication.
-    
+
+    Supports two authentication methods:
+    - API Key: Include `X-API-Key` header
+    - Firebase: Include `Authorization: Bearer <token>` header (requires admin/collaborator role)
+
     Args:
         dialogue_id: UUID of the dialogue
-        
+
     Returns:
         Dialogue with all metadata and parsed JSON
-        
+
     Raises:
         401: If not authenticated
-        403: If not admin
+        403: If Firebase user lacks required role
         404: If dialogue not found
     """
     dialogue = DialogueService.get_dialogue(dialogue_id, db)
@@ -217,7 +248,7 @@ async def get_dialogue(
     return dialogue_to_response(dialogue, db)
 
 
-@router.get("", response_model=DialogueListResponse, dependencies=[Depends(require_admin_or_collaborator)])
+@router.get("", response_model=DialogueListResponse, dependencies=[Depends(require_api_key_or_admin_collaborator)])
 async def list_dialogues(
     topic: Optional[str] = Query(None, description="Filter by intervention topic"),
     production_status: Optional[str] = Query(None, description="Filter by production status"),
@@ -226,20 +257,22 @@ async def list_dialogues(
 ):
     """
     List all dialogues with optional filters.
-    
-    Requires admin or collaborator authentication.
-    
+
+    Supports two authentication methods:
+    - API Key: Include `X-API-Key` header
+    - Firebase: Include `Authorization: Bearer <token>` header (requires admin/collaborator role)
+
     Args:
         topic: Filter by intervention topic
         production_status: Filter by production status
         light: When true, omit dialogue_json and dialogue_sheet to reduce payload size
-        
+
     Returns:
         All dialogues matching the filters
-        
+
     Raises:
         401: If not authenticated
-        403: If not admin or collaborator
+        403: If Firebase user lacks required role
     """
     # Get total count
     total = DialogueService.get_dialogues_count(

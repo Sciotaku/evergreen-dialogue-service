@@ -3,7 +3,7 @@ Firebase Authentication Middleware
 Verifies Firebase ID tokens and extracts user information
 """
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from typing import Optional
 import firebase_admin
@@ -177,3 +177,47 @@ async def get_optional_user(
         }
     except Exception:
         return None
+
+
+async def get_user_flexible(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False)),
+    api_key: Optional[str] = Header(None, alias="X-API-Key"),
+) -> dict:
+    """
+    Accept either Firebase token OR API key for authentication.
+
+    API key is checked first (simpler for external apps).
+    Falls back to Firebase token if no API key provided.
+
+    Returns:
+        dict: User information with auth_method field
+
+    Raises:
+        HTTPException: 401 if neither auth method succeeds
+    """
+    # Try API key first (simpler for external apps)
+    if api_key:
+        valid_keys_str = os.getenv("DIALOGUES_API_KEYS", "")
+        valid_keys = [k.strip() for k in valid_keys_str.split(",") if k.strip()]
+        if valid_keys and api_key in valid_keys:
+            return {"auth_method": "api_key", "firebase_uid": "api_key_user"}
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid API key",
+        )
+
+    # Fall back to Firebase token
+    if credentials:
+        token_data = await verify_firebase_token(credentials)
+        return {
+            'auth_method': 'firebase',
+            'firebase_uid': token_data.get('uid'),
+            'email': token_data.get('email'),
+            'name': token_data.get('name'),
+            'picture': token_data.get('picture'),
+        }
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Authentication required. Provide X-API-Key header or Firebase Bearer token.",
+    )
