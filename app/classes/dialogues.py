@@ -28,6 +28,11 @@ class DialogueStructure(BaseModel):
 
 
 # === Dialogue Storage Models === #
+class DialogueSimpleCreate(BaseModel):
+    """Model for creating a new empty dialogue with just a name"""
+    name: str = "Untitled Dialogue"
+
+
 class DialogueCreate(BaseModel):
     """Model for creating a new dialogue in the database"""
     dialogue_id: str  # UUID as string

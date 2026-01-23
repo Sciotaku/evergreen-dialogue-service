@@ -3,8 +3,9 @@ from typing import List, Optional
 from sqlalchemy.orm import Session
 from datetime import datetime
 import json
+import uuid as uuid_lib
 
-from app.classes.dialogues import DialogueCreate, DialogueResponse, DialogueListResponse
+from app.classes.dialogues import DialogueCreate, DialogueSimpleCreate, DialogueResponse, DialogueListResponse
 from app.classes.edit_logs import EditLogResponse, EditLogDetailResponse
 from app.classes.dialogue_reviews import DialogueReviewCreate, DialogueReviewResponse, DialogueReviewStatsResponse
 from app.functions.database import get_db
@@ -14,6 +15,7 @@ from app.services.edit_log_service import EditLogService
 from app.services.user_service import UserService
 from app.middleware.firebase_auth import get_current_user
 from app.integrations.google_cloud_storage import upload_media, delete_media, delete_page_media
+from app.models.dialogue import Dialogue
 
 router = APIRouter(prefix="/dialogues", tags=["Dialogues"])
 
@@ -110,8 +112,74 @@ def dialogue_to_response(dialogue, db: Session = None) -> DialogueResponse:
     )
 
 
-@router.post("", response_model=DialogueResponse, status_code=201)
-async def create_dialogue(dialogue: DialogueCreate, db: Session = Depends(get_db)): # TODO: add auth protection once all dialogues are uploaded
+@router.post("", response_model=DialogueResponse, status_code=201, dependencies=[Depends(require_admin_or_collaborator)])
+async def create_dialogue_simple(
+    dialogue_create: DialogueSimpleCreate,
+    db: Session = Depends(get_db)
+):
+    """
+    Create a new empty dialogue with just a name.
+    
+    This creates a minimal dialogue structure that can be edited later.
+    
+    Args:
+        dialogue_create: Object containing the name for the new dialogue
+        
+    Returns:
+        Created dialogue with empty structure
+        
+    Raises:
+        500: If database operation fails
+    """
+    try:
+        # Create a new dialogue with minimal structure
+        dialogue_id = uuid_lib.uuid4()
+        empty_dialogue_json = {
+            "pages": {
+                "start": {
+                    "bot_message": "Hello! This is a new dialogue.",
+                    "input_type": "chips",
+                    "chips": []
+                }
+            },
+            "start_page": "start"
+        }
+        
+        dialogue = Dialogue(
+            dialogue_id=dialogue_id,
+            name=dialogue_create.name,
+            topic=None,
+            author_name=None,
+            dialogue_sheet=None,  # No CSV data for empty dialogue
+            dialogue_json=empty_dialogue_json,
+            intervention_categories=None,
+            relevance_description=None,
+            is_finalized=None,
+            reviewed_status="Needs Review",
+            date_of_most_recent_review=None,
+            review_comments=None,
+            project_assistant_making_edits=None,
+            due_date_for_edits=None,
+            changes_made=None,
+            second_review=None,
+            production_status="No",
+            notes=None
+        )
+        
+        db.add(dialogue)
+        db.commit()
+        db.refresh(dialogue)
+        
+        return dialogue_to_response(dialogue, db)
+        
+    except Exception as e:
+        db.rollback()
+        print(f"Error creating dialogue: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to create dialogue: {str(e)}")
+
+
+@router.post("/from-csv", response_model=DialogueResponse, status_code=201)
+async def create_dialogue_from_csv(dialogue: DialogueCreate, db: Session = Depends(get_db)): # TODO: add auth protection once all dialogues are uploaded
     """
     Create a new dialogue by parsing CSV and storing in database.
     
