@@ -84,7 +84,6 @@ class DialogueService:
             project_assistant_making_edits=dialogue_data.project_assistant_making_edits,
             due_date_for_edits=None,
             changes_made=dialogue_data.changes_made,
-            second_review=dialogue_data.second_review,
             production_status=dialogue_data.production_status or "No",
             notes=dialogue_data.notes
         )
@@ -162,7 +161,6 @@ class DialogueService:
             project_assistant_making_edits=dialogue_data.project_assistant_making_edits,
             due_date_for_edits=due_date,
             changes_made=dialogue_data.changes_made,
-            second_review=dialogue_data.second_review,
             production_status=dialogue_data.production_status,
             notes=dialogue_data.notes
         )
@@ -302,7 +300,6 @@ class DialogueService:
         dialogue.is_finalized = dialogue_data.is_finalized
         dialogue.project_assistant_making_edits = dialogue_data.project_assistant_making_edits
         dialogue.changes_made = dialogue_data.changes_made
-        dialogue.second_review = dialogue_data.second_review
         dialogue.production_status = dialogue_data.production_status
         dialogue.notes = dialogue_data.notes
         

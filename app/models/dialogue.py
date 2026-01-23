@@ -32,7 +32,6 @@ class Dialogue(Base):
     project_assistant_making_edits = Column(String)  # Project Assistant Making Edits
     due_date_for_edits = Column(Date)  # Due Date for Edits
     changes_made = Column(String)  # Changes Made
-    second_review = Column(String)  # Second Review?
     
     # Production status - maps to your 4 statuses
     production_status = Column(String)  # "No", "In Production", "Needs to be put into production", "Changes needed by CC"

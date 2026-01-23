@@ -127,7 +127,6 @@ def dialogue_to_response(dialogue, db: Session = None) -> DialogueResponse:
         project_assistant_making_edits=dialogue.project_assistant_making_edits,
         due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
         changes_made=dialogue.changes_made,
-        second_review=dialogue.second_review,
         production_status=dialogue.production_status,
         notes=dialogue.notes,
         created_at=dialogue.created_at,
@@ -513,7 +512,6 @@ async def upload_page_media(
             project_assistant_making_edits=dialogue.project_assistant_making_edits,
             due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
             changes_made=dialogue.changes_made,
-            second_review=dialogue.second_review,
             production_status=dialogue.production_status,
             notes=dialogue.notes
         )
@@ -604,7 +602,6 @@ async def delete_page_media_endpoint(
             project_assistant_making_edits=dialogue.project_assistant_making_edits,
             due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
             changes_made=dialogue.changes_made,
-            second_review=dialogue.second_review,
             production_status=dialogue.production_status,
             notes=dialogue.notes
         )
@@ -757,7 +754,6 @@ async def restore_dialogue_from_log(
             project_assistant_making_edits=dialogue.project_assistant_making_edits,
             due_date_for_edits=dialogue.due_date_for_edits.isoformat() if dialogue.due_date_for_edits else None,
             changes_made=dialogue.changes_made,
-            second_review=dialogue.second_review,
             production_status=dialogue.production_status,
             notes=dialogue.notes
         )

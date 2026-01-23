@@ -54,7 +54,6 @@ class DialogueCreate(BaseModel):
     project_assistant_making_edits: str | None = None
     due_date_for_edits: str | None = None
     changes_made: str | None = None
-    second_review: str | None = None
     production_status: str | None = None  # "No", "In Production", "Needs to be put into production", "Changes needed by CC"
     notes: str | None = None
 
@@ -77,7 +76,6 @@ class DialogueResponse(BaseModel):
     project_assistant_making_edits: str | None = None
     due_date_for_edits: str | None = None
     changes_made: str | None = None
-    second_review: str | None = None
     production_status: str | None = None
     notes: str | None = None
     created_at: datetime | None = None
