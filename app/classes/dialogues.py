@@ -28,18 +28,21 @@ class DialogueStructure(BaseModel):
 
 
 # === Dialogue Storage Models === #
-class DialogueSimpleCreate(BaseModel):
-    """Model for creating a new empty dialogue with just a name"""
-    name: str = "Untitled Dialogue"
-
-
 class DialogueCreate(BaseModel):
-    """Model for creating a new dialogue in the database"""
-    dialogue_id: str  # UUID as string
-    name: str
+    """
+    Model for creating a new dialogue in the database.
+    
+    This model supports two creation modes:
+    1. CSV-based: Provide dialogue_sheet with CSV data for parsing
+    2. Empty dialogue: Omit dialogue_sheet to create an empty structure
+    
+    The dialogue_id is optional and will be auto-generated if not provided.
+    """
+    dialogue_id: str | None = None  # UUID as string - auto-generated if not provided
+    name: str = "Untitled Dialogue"
     topic: str | None = None
     author_name: str | None = None
-    dialogue_sheet: str  # Raw CSV data as string
+    dialogue_sheet: str | None = None  # Raw CSV data as string - optional for empty dialogues
     dialogue_json: str | None = None  # Parsed dialogue stringified in JSON format (important: fastapi has problems with dict fields in request bodies)
     
     # Intervention metadata for AI serving

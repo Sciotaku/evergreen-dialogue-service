@@ -16,6 +16,95 @@ class DialogueService:
     """Service for managing dialogue database operations"""
     
     @staticmethod
+    def _generate_dialogue_id(dialogue_data: DialogueCreate) -> uuid.UUID:
+        """
+        Generate or validate dialogue_id for a new dialogue.
+        
+        Args:
+            dialogue_data: Dialogue creation payload
+            
+        Returns:
+            UUID object for the dialogue
+        """
+        if dialogue_data.dialogue_id:
+            return uuid.UUID(dialogue_data.dialogue_id)
+        else:
+            return uuid.uuid4()
+    
+    @staticmethod
+    def create_empty_dialogue(dialogue_data: DialogueCreate, db: Session) -> Dialogue:
+        """
+        Create a new empty dialogue with minimal structure.
+        
+        This is used when no CSV data is provided - creates a starter dialogue
+        with a single "start" page that can be edited in the UI.
+        
+        Args:
+            dialogue_data: Dialogue metadata (without dialogue_sheet)
+            db: Database session
+            
+        Returns:
+            Created Dialogue object with empty structure
+            
+        Raises:
+            ValueError: If dialogue_id already exists
+            Exception: For database errors
+        """
+        # Generate or use provided dialogue_id
+        dialogue_uuid = DialogueService._generate_dialogue_id(dialogue_data)
+        
+        # Check if dialogue_id already exists
+        existing = db.query(Dialogue).filter(Dialogue.dialogue_id == dialogue_uuid).first()
+        if existing:
+            raise ValueError(f"Dialogue with ID {dialogue_uuid} already exists")
+        
+        # Create minimal empty dialogue structure
+        empty_dialogue_json = {
+            "pages": {
+                "start": {
+                    "bot_message": "Hello! This is a new dialogue.",
+                    "input_type": "chips",
+                    "chips": []
+                }
+            },
+            "start_page": "start"
+        }
+        
+        # Create dialogue record
+        dialogue = Dialogue(
+            dialogue_id=dialogue_uuid,
+            name=dialogue_data.name,
+            topic=dialogue_data.topic,
+            author_name=dialogue_data.author_name,
+            dialogue_sheet=None,
+            dialogue_json=empty_dialogue_json,
+            intervention_categories=dialogue_data.intervention_categories,
+            relevance_description=dialogue_data.relevance_description,
+            is_finalized=dialogue_data.is_finalized,
+            reviewed_status=dialogue_data.reviewed_status or "Needs Review",
+            date_of_most_recent_review=None,
+            review_comments=dialogue_data.review_comments,
+            project_assistant_making_edits=dialogue_data.project_assistant_making_edits,
+            due_date_for_edits=None,
+            changes_made=dialogue_data.changes_made,
+            second_review=dialogue_data.second_review,
+            production_status=dialogue_data.production_status or "No",
+            notes=dialogue_data.notes
+        )
+        
+        try:
+            db.add(dialogue)
+            db.commit()
+            db.refresh(dialogue)
+            return dialogue
+        except IntegrityError as e:
+            db.rollback()
+            raise ValueError(f"Database integrity error: {str(e)}")
+        except Exception as e:
+            db.rollback()
+            raise Exception(f"Failed to save dialogue to database: {str(e)}")
+    
+    @staticmethod
     async def create_dialogue(dialogue_data: DialogueCreate, db: Session) -> Dialogue:
         """
         Create a new dialogue by parsing the CSV and storing it in the database.
@@ -31,13 +120,12 @@ class DialogueService:
             ValueError: If dialogue_id already exists or parsing fails
             Exception: For other database or parsing errors
         """
+        # Generate or use provided dialogue_id
+        dialogue_uuid = DialogueService._generate_dialogue_id(dialogue_data)
         # Check if dialogue_id already exists
-        existing = db.query(Dialogue).filter(
-            Dialogue.dialogue_id == uuid.UUID(dialogue_data.dialogue_id)
-        ).first()
-        
+        existing = db.query(Dialogue).filter(Dialogue.dialogue_id == dialogue_uuid).first()
         if existing:
-            raise ValueError(f"Dialogue with ID {dialogue_data.dialogue_id} already exists")
+            raise ValueError(f"Dialogue with ID {dialogue_uuid} already exists")
         
         # Parse the dialogue CSV to JSON
         try:
@@ -62,7 +150,7 @@ class DialogueService:
         
         # Create dialogue record
         dialogue = Dialogue(
-            dialogue_id=uuid.UUID(dialogue_data.dialogue_id),
+            dialogue_id=dialogue_uuid,
             name=dialogue_data.name,
             topic=dialogue_data.topic,
             author_name=dialogue_data.author_name,

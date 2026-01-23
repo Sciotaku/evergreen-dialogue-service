@@ -3,9 +3,8 @@ from typing import List, Optional
 from sqlalchemy.orm import Session
 from datetime import datetime
 import json
-import uuid as uuid_lib
 
-from app.classes.dialogues import DialogueCreate, DialogueSimpleCreate, DialogueResponse, DialogueListResponse
+from app.classes.dialogues import DialogueCreate, DialogueResponse, DialogueListResponse
 from app.classes.edit_logs import EditLogResponse, EditLogDetailResponse
 from app.classes.dialogue_reviews import DialogueReviewCreate, DialogueReviewResponse, DialogueReviewStatsResponse
 from app.functions.database import get_db
@@ -113,94 +112,76 @@ def dialogue_to_response(dialogue, db: Session = None) -> DialogueResponse:
 
 
 @router.post("", response_model=DialogueResponse, status_code=201, dependencies=[Depends(require_admin_or_collaborator)])
-async def create_dialogue_simple(
-    dialogue_create: DialogueSimpleCreate,
+async def create_dialogue(
+    dialogue_create: DialogueCreate,
     db: Session = Depends(get_db)
 ):
     """
-    Create a new empty dialogue with just a name.
+    Create a new dialogue with flexible input options.
     
-    This creates a minimal dialogue structure that can be edited later.
+    This unified endpoint supports two creation modes:
+    
+    **Mode 1: Empty Dialogue (Quick Start)**
+    - Provide only `name` field
+    - Creates a minimal dialogue structure with a single "start" page
+    - Ideal for building dialogues from scratch in the editor
+    - Example: `{"name": "My New Dialogue"}`
+    
+    **Mode 2: CSV-Based Dialogue (Import)**
+    - Provide `name` and `dialogue_sheet` with CSV content
+    - CSV is automatically parsed and validated
+    - Creates structured dialogue from spreadsheet data
+    - Example: `{"name": "Imported Dialogue", "dialogue_sheet": "page_id,bot_message,..."}`
+    
+    **Field Behaviors:**
+    - `dialogue_id`: Auto-generated UUID if not provided (recommended to omit)
+    - `dialogue_sheet`: If null/empty, creates empty dialogue; if provided, parses CSV
+    - `name`: Defaults to "Untitled Dialogue" if not specified
+    - All metadata fields (`topic`, `author_name`, etc.) are optional
+    
+    **Auth Requirements:**
+    - Requires admin or collaborator role
     
     Args:
-        dialogue_create: Object containing the name for the new dialogue
+        dialogue_create: Dialogue creation payload with flexible fields
         
     Returns:
-        Created dialogue with empty structure
+        Created dialogue with all metadata and parsed structure
         
     Raises:
+        400: If CSV parsing fails or input validation fails
+        403: If user lacks required permissions
         500: If database operation fails
-    """
-    try:
-        # Create a new dialogue with minimal structure
-        dialogue_id = uuid_lib.uuid4()
-        empty_dialogue_json = {
-            "pages": {
-                "start": {
-                    "bot_message": "Hello! This is a new dialogue.",
-                    "input_type": "chips",
-                    "chips": []
-                }
-            },
-            "start_page": "start"
+        
+    Examples:
+        ```json
+        // Create empty dialogue
+        {
+            "name": "New Dialogue"
         }
         
-        dialogue = Dialogue(
-            dialogue_id=dialogue_id,
-            name=dialogue_create.name,
-            topic=None,
-            author_name=None,
-            dialogue_sheet=None,  # No CSV data for empty dialogue
-            dialogue_json=empty_dialogue_json,
-            intervention_categories=None,
-            relevance_description=None,
-            is_finalized=None,
-            reviewed_status="Needs Review",
-            date_of_most_recent_review=None,
-            review_comments=None,
-            project_assistant_making_edits=None,
-            due_date_for_edits=None,
-            changes_made=None,
-            second_review=None,
-            production_status="No",
-            notes=None
-        )
-        
-        db.add(dialogue)
-        db.commit()
-        db.refresh(dialogue)
-        
-        return dialogue_to_response(dialogue, db)
-        
-    except Exception as e:
-        db.rollback()
-        print(f"Error creating dialogue: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Failed to create dialogue: {str(e)}")
-
-
-@router.post("/from-csv", response_model=DialogueResponse, status_code=201)
-async def create_dialogue_from_csv(dialogue: DialogueCreate, db: Session = Depends(get_db)): # TODO: add auth protection once all dialogues are uploaded
-    """
-    Create a new dialogue by parsing CSV and storing in database.
-    
-    The dialogue_sheet field should contain the raw CSV data as a string.
-    The CSV will be automatically parsed and validated before storage.
-    
-    Args:
-        dialogue: Dialogue metadata and raw CSV content (stringified, newline characters separate lines)
-        
-    Returns:
-        Created dialogue with parsed JSON
-        
-    Raises:
-        400: If dialogue_id already exists or input is invalid
-        500: If parsing or database operation fails
+        // Create from CSV
+        {
+            "name": "Imported Dialogue",
+            "dialogue_sheet": "page_id,bot_message,input_type,...",
+            "topic": "Mental Health",
+            "author_name": "Dr. Smith"
+        }
+        ```
     """
     try:
-        created_dialogue = await DialogueService.create_dialogue(dialogue, db)
+        # Route to appropriate service method based on whether CSV is provided
+        if not dialogue_create.dialogue_sheet:
+            # Empty dialogue creation - use synchronous service method
+            created_dialogue = DialogueService.create_empty_dialogue(dialogue_create, db)
+        else:
+            # CSV-based creation - use async service method for parsing
+            created_dialogue = await DialogueService.create_dialogue(dialogue_create, db)
+        
         return dialogue_to_response(created_dialogue, db)
         
     except ValueError as e:
+        # Validation error (duplicate ID, invalid CSV, etc.)
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         print(f"Error creating dialogue: {str(e)}")
