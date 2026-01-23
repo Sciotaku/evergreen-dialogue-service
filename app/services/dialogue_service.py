@@ -110,7 +110,7 @@ class DialogueService:
         Create a new dialogue by parsing the CSV and storing it in the database.
         
         Args:
-            dialogue_data: Dialogue metadata and raw CSV content
+            dialogue_data: Dialogue metadata and raw CSV content or pre-processed dialogue_json
             db: Database session
             
         Returns:
@@ -127,11 +127,21 @@ class DialogueService:
         if existing:
             raise ValueError(f"Dialogue with ID {dialogue_uuid} already exists")
         
-        # Parse the dialogue CSV to JSON
-        try:
-            parsed_json = await parse_dialogue_data(dialogue_data.dialogue_sheet)
-        except Exception as e:
-            raise Exception(f"Failed to parse dialogue CSV: {str(e)}")
+        # Check if dialogue_json is already provided (pre-processed locally)
+        if dialogue_data.dialogue_json:
+            try:
+                # Parse the stringified JSON
+                parsed_json = json.loads(dialogue_data.dialogue_json)
+            except Exception as e:
+                raise Exception(f"Failed to parse provided dialogue_json: {str(e)}")
+        # Otherwise parse the dialogue CSV to JSON
+        elif dialogue_data.dialogue_sheet:
+            try:
+                parsed_json = await parse_dialogue_data(dialogue_data.dialogue_sheet)
+            except Exception as e:
+                raise Exception(f"Failed to parse dialogue CSV: {str(e)}")
+        else:
+            raise ValueError("Either dialogue_sheet or dialogue_json must be provided")
         
         # Convert date strings to date objects
         date_of_review = None
