@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends, Query, UploadFile, File, Form
 from typing import List, Optional
 from sqlalchemy.orm import Session
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 
 from app.classes.dialogues import DialogueCreate, DialogueResponse, DialogueListResponse
@@ -447,7 +447,7 @@ async def publish_dialogue(
 
     try:
         dialogue.production_status = "Published"
-        dialogue.updated_at = datetime.now()
+        dialogue.updated_at = datetime.now(timezone.utc)
         db.commit()
         db.refresh(dialogue)
         return dialogue_to_response(dialogue, db)
@@ -483,7 +483,7 @@ async def retract_dialogue(
 
     try:
         dialogue.production_status = "Needs Changes"
-        dialogue.updated_at = datetime.now()
+        dialogue.updated_at = datetime.now(timezone.utc)
         db.commit()
         db.refresh(dialogue)
         return dialogue_to_response(dialogue, db)
@@ -519,7 +519,7 @@ async def mark_dialogue_ready(
 
     try:
         dialogue.production_status = "Ready to publish"
-        dialogue.updated_at = datetime.now()
+        dialogue.updated_at = datetime.now(timezone.utc)
         db.commit()
         db.refresh(dialogue)
         return dialogue_to_response(dialogue, db)

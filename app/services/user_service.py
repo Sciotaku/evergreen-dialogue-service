@@ -2,7 +2,7 @@
 User Service - Business logic for user operations
 """
 
-DEFAULT_ROLE = 'collaborator'  # Default role, must change to 'student' once all colaborators are logged in.
+DEFAULT_ROLE = 'viewer'  # Default role for new users
 
 from sqlalchemy.orm import Session
 from datetime import datetime
@@ -99,7 +99,7 @@ class UserService:
     @staticmethod
     def update_user_role(db: Session, firebase_uid: str, new_role: str) -> Optional[User]:
         """Update user role (admin operation)."""
-        valid_roles = ['student', 'admin', 'collaborator']
+        valid_roles = ['viewer', 'admin', 'editor']
         if new_role not in valid_roles:
             raise ValueError(f"Invalid role. Must be one of: {', '.join(valid_roles)}")
         

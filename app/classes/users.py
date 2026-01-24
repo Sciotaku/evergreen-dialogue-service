@@ -38,7 +38,7 @@ class UserResponse(BaseModel):
 
 class UserRoleUpdate(BaseModel):
     """Model for updating user role (admin only)"""
-    role: str = Field(..., description="Role: student, admin, or collaborator")
+    role: str = Field(..., description="Role: viewer, admin, or editor")
 
 
 class AuthResponse(BaseModel):

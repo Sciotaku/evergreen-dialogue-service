@@ -33,20 +33,20 @@ MAX_FILE_SIZE = 50 * 1024 * 1024
 # ROLE REQUIREMENTS
 # ============================================================================
 
-def require_admin_or_collaborator(
+def require_admin_or_editor(
     current_user_data: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Dependency to require admin or collaborator role for reading media library"""
+    """Dependency to require admin or editor role for reading media library"""
     user = UserService.get_user_by_uid(db, current_user_data['firebase_uid'])
-
+    
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-
-    if user.role not in ['admin', 'collaborator']:
+    
+    if user.role not in ['admin', 'editor']:
         raise HTTPException(
             status_code=403,
-            detail="Admin or collaborator access required"
+            detail="Admin or editor access required"
         )
 
     return user
@@ -72,7 +72,7 @@ def require_admin(
 
 
 # ============================================================================
-# READ ENDPOINTS (Admin + Collaborator)
+# READ ENDPOINTS (Admin + Editor)
 # ============================================================================
 
 @router.get("", response_model=MediaLibraryListResponse)
@@ -81,7 +81,7 @@ async def list_media(
     media_type: Optional[str] = Query(None, description="Filter by type: image, video, audio, other"),
     limit: int = Query(50, ge=1, le=200, description="Maximum number of results"),
     offset: int = Query(0, ge=0, description="Offset for pagination"),
-    current_user=Depends(require_admin_or_collaborator),
+    current_user=Depends(require_admin_or_editor),
     db: Session = Depends(get_db)
 ):
     """
@@ -125,7 +125,7 @@ async def list_media(
 @router.get("/{media_id}", response_model=MediaLibraryResponse)
 async def get_media(
     media_id: str,
-    current_user=Depends(require_admin_or_collaborator),
+    current_user=Depends(require_admin_or_editor),
     db: Session = Depends(get_db)
 ):
     """

@@ -230,7 +230,7 @@ async def update_user_role(
     role_update: UserRoleUpdate,
     db: Session = Depends(get_db)
 ):
-    """Update user's role (Admin only). Roles: student, admin, collaborator."""
+    """Update user's role (Admin only). Roles: viewer, admin, editor."""
     try:
         updated_user = UserService.update_user_role(db, firebase_uid, role_update.role)
         if not updated_user:
@@ -269,7 +269,7 @@ async def search_user_by_email(
 ):
     """
     Search for a user by email address (Admin only).
-    Useful for finding users to promote to admin or collaborator roles.
+    Useful for finding users to promote to admin or editor roles.
     
     Args:
         email: Email address to search for
