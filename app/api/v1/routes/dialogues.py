@@ -247,7 +247,7 @@ async def get_dialogue(
 @router.get("", response_model=DialogueListResponse, dependencies=[Depends(require_api_key_or_admin_editor)])
 async def list_dialogues(
     topic: Optional[str] = Query(None, description="Filter by intervention topic (e.g., 'Mental Health', 'Nutrition')"),
-    production_status: Optional[str] = Query(None, description="Filter by production status ('No', 'In Production', 'Needs to be put into production', 'Changes needed by CC')"),
+    production_status: Optional[str] = Query(None, description="Filter by publishing status ('Needs Changes', 'Ready to publish', 'Published')"),
     light: bool = Query(False, description="When true, omit dialogue_json and dialogue_sheet to reduce payload size"),
     db: Session = Depends(get_db)
 ):
@@ -269,11 +269,10 @@ async def list_dialogues(
     | `production_status` | string | Filter by production workflow status |
     | `light` | boolean | Reduce payload size by omitting heavy fields |
 
-    **Production Status Values:**
-    - `No` - Not in production
-    - `In Production` - Currently live
-    - `Needs to be put into production` - Approved and ready for deployment
-    - `Changes needed by CC` - Requires content creator revisions
+    **Publishing Status Values:**
+    - `Needs Changes` - Default state, requires content changes before publishing
+    - `Ready to publish` - Approved and ready for deployment
+    - `Published` - Currently live in production
 
     **Light Mode:**
     When `light=true`, the response excludes `dialogue_json` and `dialogue_sheet`
@@ -299,11 +298,11 @@ async def list_dialogues(
         # Get dialogues for a specific topic
         GET /api/v1/dialogues?topic=Mental%20Health
 
-        # Get production-ready dialogues (light mode)
-        GET /api/v1/dialogues?production_status=In%20Production&light=true
+        # Get published dialogues (light mode)
+        GET /api/v1/dialogues?production_status=Published&light=true
 
         # Combine filters
-        GET /api/v1/dialogues?topic=Nutrition&production_status=No&light=true
+        GET /api/v1/dialogues?topic=Nutrition&production_status=Needs%20Changes&light=true
         ```
     """
     # Get total count
@@ -416,6 +415,118 @@ async def delete_dialogue(dialogue_id: str, db: Session = Depends(get_db)):
     except Exception as e:
         print(f"Error deleting dialogue: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to delete dialogue: {str(e)}")
+
+
+# ============================================================================
+# PUBLISHING STATUS ENDPOINTS (Admin only)
+# ============================================================================
+
+@router.post("/{dialogue_id}/publish", response_model=DialogueResponse, dependencies=[Depends(require_admin)])
+async def publish_dialogue(
+    dialogue_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Publish a dialogue (set status to 'Published').
+
+    **Admin only** - Makes the dialogue live in production.
+
+    Args:
+        dialogue_id: UUID of the dialogue to publish
+
+    Returns:
+        Updated dialogue with 'Published' status
+
+    Raises:
+        403: If user is not an admin
+        404: If dialogue not found
+    """
+    dialogue = DialogueService.get_dialogue(dialogue_id, db)
+    if not dialogue:
+        raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
+
+    try:
+        dialogue.production_status = "Published"
+        dialogue.updated_at = datetime.now()
+        db.commit()
+        db.refresh(dialogue)
+        return dialogue_to_response(dialogue, db)
+    except Exception as e:
+        db.rollback()
+        print(f"Error publishing dialogue: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to publish dialogue: {str(e)}")
+
+
+@router.post("/{dialogue_id}/retract", response_model=DialogueResponse, dependencies=[Depends(require_admin)])
+async def retract_dialogue(
+    dialogue_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Retract a dialogue from production (set status to 'Needs Changes').
+
+    **Admin only** - Removes the dialogue from production.
+
+    Args:
+        dialogue_id: UUID of the dialogue to retract
+
+    Returns:
+        Updated dialogue with 'Needs Changes' status
+
+    Raises:
+        403: If user is not an admin
+        404: If dialogue not found
+    """
+    dialogue = DialogueService.get_dialogue(dialogue_id, db)
+    if not dialogue:
+        raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
+
+    try:
+        dialogue.production_status = "Needs Changes"
+        dialogue.updated_at = datetime.now()
+        db.commit()
+        db.refresh(dialogue)
+        return dialogue_to_response(dialogue, db)
+    except Exception as e:
+        db.rollback()
+        print(f"Error retracting dialogue: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to retract dialogue: {str(e)}")
+
+
+@router.post("/{dialogue_id}/mark-ready", response_model=DialogueResponse, dependencies=[Depends(require_admin)])
+async def mark_dialogue_ready(
+    dialogue_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Mark a dialogue as ready to publish (set status to 'Ready to publish').
+
+    **Admin only** - Indicates the dialogue is approved and ready for publication.
+
+    Args:
+        dialogue_id: UUID of the dialogue to mark as ready
+
+    Returns:
+        Updated dialogue with 'Ready to publish' status
+
+    Raises:
+        403: If user is not an admin
+        404: If dialogue not found
+    """
+    dialogue = DialogueService.get_dialogue(dialogue_id, db)
+    if not dialogue:
+        raise HTTPException(status_code=404, detail=f"Dialogue with ID {dialogue_id} not found")
+
+    try:
+        dialogue.production_status = "Ready to publish"
+        dialogue.updated_at = datetime.now()
+        db.commit()
+        db.refresh(dialogue)
+        return dialogue_to_response(dialogue, db)
+    except Exception as e:
+        db.rollback()
+        print(f"Error marking dialogue as ready: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to mark dialogue as ready: {str(e)}")
 
 
 # ============================================================================

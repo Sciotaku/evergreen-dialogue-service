@@ -84,7 +84,7 @@ class DialogueService:
             project_assistant_making_edits=dialogue_data.project_assistant_making_edits,
             due_date_for_edits=None,
             changes_made=dialogue_data.changes_made,
-            production_status=dialogue_data.production_status or "No",
+            production_status=dialogue_data.production_status or "Needs Changes",
             notes=dialogue_data.notes
         )
         
@@ -161,7 +161,7 @@ class DialogueService:
             project_assistant_making_edits=dialogue_data.project_assistant_making_edits,
             due_date_for_edits=due_date,
             changes_made=dialogue_data.changes_made,
-            production_status=dialogue_data.production_status,
+            production_status=dialogue_data.production_status or "Needs Changes",
             notes=dialogue_data.notes
         )
         
