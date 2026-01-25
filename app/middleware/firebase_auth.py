@@ -79,33 +79,27 @@ def initialize_firebase():
 
 
 # HTTP Bearer token security scheme
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 
 async def verify_firebase_token(
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials | None = Depends(security)
 ) -> dict:
-    """
-    Verify Firebase ID token and return decoded token with user info.
-    
-    Args:
-        credentials: HTTP Bearer credentials from Authorization header
-        
-    Returns:
-        dict: Decoded token containing user information:
-            - uid: Firebase user ID
-            - email: User email
-            - name: User display name (if available)
-            - picture: User profile picture URL (if available)
-            
-    Raises:
-        HTTPException: 401 if token is invalid, expired, or missing
-    """
+    # LOCAL DEV BYPASS (do not enable in production)
+    if os.getenv("BYPASS_AUTH", "").lower() == "true":
+        return {"uid": os.getenv("DEV_UID", "local-dev-user"), "email": "local-dev@dartmouth.edu"}
+
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     try:
-        # Verify the ID token
         decoded_token = auth.verify_id_token(credentials.credentials)
         return decoded_token
-        
+
     except auth.ExpiredIdTokenError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -133,6 +127,7 @@ async def verify_firebase_token(
         )
 
 
+
 async def get_current_user(token_data: dict = Depends(verify_firebase_token)) -> dict:
     """
     Extract current user information from verified token.
@@ -143,6 +138,11 @@ async def get_current_user(token_data: dict = Depends(verify_firebase_token)) ->
     Returns:
         dict: User information with standardized fields
     """
+
+    # LOCAL DEV BYPASS (do not enable in prod) - by Rahul
+    if os.getenv("BYPASS_AUTH", "").lower() == "true":
+        return {"uid": os.getenv("DEV_UID", "local-dev-user"), "email": "local-dev@example.com"}
+
     return {
         'firebase_uid': token_data.get('uid'),
         'email': token_data.get('email'),

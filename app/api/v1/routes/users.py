@@ -25,7 +25,7 @@ router = APIRouter(prefix="/users", tags=["Users"])
 @router.post("/auth/register", response_model=AuthResponse, status_code=201)
 async def register_or_login(
     current_user_data: dict = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """
     Register new user or login existing user after Firebase authentication.
@@ -33,51 +33,58 @@ async def register_or_login(
     Only allows Dartmouth email addresses (@dartmouth.edu) or whitelisted accounts in SERVICE_ACCOUNT_WHITELIST.
     """
     try:
-        BYPASS_DOMAIN_RESTRICTION = os.getenv("BYPASS_DOMAIN_RESTRICTION", "False").lower() == "true"
-        # Whitelist for service accounts (read from env or hardcode)
-        SERVICE_ACCOUNT_WHITELIST = os.getenv(
-            "SERVICE_ACCOUNT_WHITELIST", 
-            ""
-        ).split(",")
-        
-        email = current_user_data['email']
-        
+        bypass_domain_restriction = os.getenv("BYPASS_DOMAIN_RESTRICTION", "false").lower() == "true"
+
+        # Whitelist for service accounts (comma-separated)
+        service_account_whitelist = [
+            x.strip()
+            for x in os.getenv("SERVICE_ACCOUNT_WHITELIST", "").split(",")
+            if x.strip()
+        ]
+
+        email = (current_user_data.get("email") or "").strip()
+        if not email:
+            raise HTTPException(status_code=401, detail="Missing email in auth token")
+
         # Check if email is whitelisted service account
-        is_service_account = email.strip() in [sa.strip() for sa in SERVICE_ACCOUNT_WHITELIST]
-        
+        is_service_account = email in service_account_whitelist
+
         # Enforce Dartmouth email domain (unless service account or bypass enabled)
-        if not BYPASS_DOMAIN_RESTRICTION and not is_service_account:
-            if not email.lower().endswith('@dartmouth.edu'):
+        if not bypass_domain_restriction and not is_service_account:
+            if not email.lower().endswith("@dartmouth.edu"):
                 raise HTTPException(
                     status_code=403,
-                    detail="Access restricted to Dartmouth email addresses (@dartmouth.edu)"
+                    detail="Access restricted to Dartmouth email addresses (@dartmouth.edu)",
                 )
-        
-        if BYPASS_DOMAIN_RESTRICTION:
+
+        if bypass_domain_restriction:
             print("WARNING: Bypassing email domain restriction for user registration/login.")
-        
+
         user_data = UserCreate(
-            firebase_uid=current_user_data['firebase_uid'],
+            firebase_uid=current_user_data.get("firebase_uid"),
             email=email,
-            name=current_user_data.get('name'),
-            picture=current_user_data.get('picture')
+            name=current_user_data.get("name"),
+            picture=current_user_data.get("picture"),
         )
-        
+
         user, is_new = UserService.get_or_create_user(db, user_data)
-        
+
         # Auto-promote service accounts to admin
-        if is_service_account and user.role != 'admin':
+        if is_service_account and user.role != "admin":
             print(f"Auto-promoting service account {email} to admin role")
-            UserService.update_user_role(db, user.firebase_uid, 'admin')
-        
+            UserService.update_user_role(db, user.firebase_uid, "admin")
+
         message = "Welcome! Your account has been created." if is_new else "Welcome back!"
-        
+
         return AuthResponse(
             user=UserResponse.model_validate(user),
             is_new_user=is_new,
-            message=message
+            message=message,
         )
-        
+
+    except HTTPException:
+        # IMPORTANT: keep original status codes like 403
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
